@@ -332,6 +332,18 @@
             #left-sidebar { padding-bottom: 10px !important; height: auto !important; max-height: 58vh !important; }
             .sec-head { margin: 7px 0 2px; padding-top: 6px; }
         }
+                /* 分享版：隐藏依赖本地数据库的按钮 */
+        body.exported-mode .bottom-left-panel label.elegant-btn,
+        body.exported-mode .bottom-left-panel button[onclick*="openDeleteManager"],
+        body.exported-mode .bottom-left-panel button[onclick*="exportShareHTML"] { display: none; }
+                
+                /* 只读分享模式：隐藏上传 / 管理 / 生成链接 / 音乐入口 */
+        body.view-only .bottom-left-panel label.elegant-btn,
+        body.view-only .bottom-left-panel button[onclick*="openDeleteManager"],
+        body.view-only .bottom-left-panel button[onclick*="generateShareLink"] { display: none !important; }
+        body.view-only #photo-count::after {
+            content: '（只读分享版，照片由分享者提供）'; color: #8b8b96; font-size: 10px;
+        }
         </style><script type="importmap">
         { "imports": { "three": "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js", "three/addons/": "https://registry.npmmirror.com/three/0.160.0/files/examples/jsm/", "@mediapipe/tasks-vision": "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.3/files/vision_bundle.mjs" } }
     </script></head><body><div id="loader"><div class="spinner"></div><div class="loader-text">SYSTEM INITIALIZING</div></div><div id="canvas-container"></div><div id="title-container"><h1 id="display-line1" class="title-line">Galaxy</h1><h1 id="display-line2" class="title-line">Earth</h1></div><div id="ui-layer"><div id="top-right-controls"><button class="elegant-btn glass-panel" id="fs-btn" onclick="toggleFullScreen()" style="padding: 6px 12px;">⛶ 全屏显示</button><button class="elegant-btn glass-panel" id="toggle-ui-btn" onclick="toggleUI()" style="padding: 6px 12px;">👁 隐藏界面</button><details id="gesture-help"><summary>✋ 手势说明</summary><div class="gh-panel">
@@ -435,7 +447,7 @@
   <button class="elegant-btn reset-btn" onclick="applyParticleSettings()">⚡ 重置场景</button>
 </div>
                 <div class="top-left-panel glass-panel"><div class="ui-title-main">交互中控</div><div class="ui-title-sub">形态切换</div><div class="interaction-grid"><button class="elegant-btn" style="flex:1;" onclick="setMode('TREE')">聚合 (Space)</button><button class="elegant-btn" style="flex:1;" onclick="setMode('SCATTER')">散开 (Z)</button></div><button class="elegant-btn" style="width:100%;" onclick="smartGrab()">抓取照片 (X)</button><div class="control-row" style="margin-top:8px;"><span class="control-label">旋转速度 (聚合)</span><input type="range" min="0" max="1.5" step="0.05" value="0.30" id="slider-tree-spin" oninput="updateTreeSpin(this.value)"></div><div class="control-row" style="margin-top:2px;"><span class="control-label">旋转速度 (散开)</span><input type="range" min="0.1" max="5.0" step="0.1" value="1.4" oninput="updateRotationSpeed(this.value)"></div><div class="direction-pad"><div></div><div class="dir-btn" onmousedown="startRotate('up')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▲</div><div></div><div class="dir-btn" onmousedown="startRotate('left')" onmouseup="stopRotate()" onmouseleave="stopRotate()">◀</div><div class="dir-btn" onclick="resetRotation()" style="font-size:10px;">●</div><div class="dir-btn" onmousedown="startRotate('right')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▶</div><div></div><div class="dir-btn" onmousedown="startRotate('down')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▼</div><div></div></div></div></div></div>
-                <div class="bottom-left-panel glass-panel"><div class="ui-title-main" style="font-size:12px; margin-bottom:5px;">资源管理</div><div id="photo-count" class="photo-count">已添加 0 张照片</div><label class="elegant-btn"> ＋ 上传照片（可多选） <input type="file" id="file-input" multiple accept="image/*"> </label><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept=".mp3,audio/mpeg"> </label><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button></div>
+                <div class="bottom-left-panel glass-panel"><div class="ui-title-main" style="font-size:12px; margin-bottom:5px;">资源管理</div><div id="photo-count" class="photo-count">已添加 0 张照片</div><label class="elegant-btn"> ＋ 上传照片（可多选） <input type="file" id="file-input" multiple accept="image/*"> </label><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button><button class="elegant-btn" onclick="openShareDialog()" title="选择分享方式：链接（有手势）或文件（私密）">🔗 分享</button><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept=".mp3,audio/mpeg"> </label><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button></div>
                 <div id="gesture-hint">正在初始化系统...</div><div id="webcam-wrapper"><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status"></div><div id="cam-msg">摄像头未启动</div><button id="cam-retry" class="cam-retry" title="重试摄像头">重试</button></div><video id="webcam-video" autoplay playsinline muted style="display:none"></video><div id="delete-manager" class="hidden"><div class="manager-title">照片库管理</div><div id="photo-grid"></div><div class="manager-actions"><button class="elegant-btn btn-red glass-panel" onclick="clearAllPhotos()" style="padding: 8px 20px;">清空所有</button><button class="elegant-btn glass-panel" onclick="closeDeleteManager()" style="padding: 8px 20px;">关闭</button></div></div><div id="mobile-bar">
             <button class="mbtn" id="mb-tree"><b>🎄</b><span>聚合</span></button>
             <button class="mbtn" id="mb-scatter"><b>✨</b><span>散开</span></button>
@@ -494,11 +506,11 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         async function init() {
             if (EXPORTED_DATA) {
                 document.body.classList.add('exported-mode');
-                CONFIG = EXPORTED_DATA.config;
-                setTimeout(() => applyTextConfig(EXPORTED_DATA.text.fontKey, EXPORTED_DATA.text.line1, EXPORTED_DATA.text.line2, EXPORTED_DATA.text.size, EXPORTED_DATA.text.color), 100);
+                if (EXPORTED_DATA.config) CONFIG = EXPORTED_DATA.config;
+                if (EXPORTED_DATA.text) { const _t = EXPORTED_DATA.text; setTimeout(() => applyTextConfig(_t.fontKey, _t.line1, _t.line2, _t.size, _t.color), 100); }
             }
 
-            initThree(); setupEnvironment(); setupLights(); createTextures(); createParticles(); createDust(); createSnow(); createDeepField(); createDefaultPhotos(); setupPostProcessing(); setupEvents(); if(window.setupEventsUI) setupEventsUI(); animate();
+            initThree(); setupEnvironment(); setupLights(); createTextures(); createParticles(); createDust(); createSnow(); createDeepField(); setupPostProcessing(); setupEvents(); if(window.setupEventsUI) setupEventsUI(); animate();
             
             const loader = document.getElementById('loader');
             if(loader) { loader.style.opacity = 0; setTimeout(() => loader.remove(), 500); }
@@ -507,8 +519,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
                 await initDB();
                 if(!EXPORTED_DATA) loadTextConfig();
                 
-                const ps=await loadPhotosFromDB(); 
-                if(ps?.length>0){ photoMeshGroup.clear(); particleSystem=particleSystem.filter(p=>p.type!=='PHOTO'); ps.forEach(i=>createPhotoTexture(i.data, i.id)); } setTimeout(()=>window.__updatePhotoCount&&window.__updatePhotoCount(), 800); 
+                const ps=VIEW_ONLY?[]:await loadPhotosFromDB(); 
+                const hadDB=!!(ps&&ps.length>0); if(hadDB){ photoMeshGroup.clear(); particleSystem=particleSystem.filter(p=>p.type!=='PHOTO'); ps.forEach(i=>createPhotoTexture(i.data, i.id)); } const rn=await loadRepoPhotos(); if(rn>0){ window.__noDefaultPhoto=true; } if(rn>0||hadDB){ removePhotoById('default'); } if(!hadDB && rn===0){ createDefaultPhotos(); } setTimeout(()=>window.__updatePhotoCount&&window.__updatePhotoCount(), 800); 
                 
                 const ms=await loadMusicFromDB(); 
                 if(ms){ bgmAudio.src=URL.createObjectURL(ms); if(EXPORTED_DATA) { document.body.addEventListener('click', () => { if(!isMusicPlaying) toggleMusicPlay(); }, { once: true }); } updatePlayBtnUI(false); } 
@@ -761,7 +773,7 @@ window.setupEventsUI = function() {
             window.addEventListener('dragover', over);
             window.addEventListener('dragenter', over);
             window.addEventListener('dragleave', leave);
-            window.addEventListener('drop', drop);
+            window.addEventListener('drop', function(e){ if (window.VIEW_ONLY_ || /[#&]share\b/.test(location.hash)) { e.preventDefault(); return; } drop(e); });
         })();
             document.getElementById('music-input').addEventListener('change', (e) => {
                 const file = e.target.files[0];
@@ -1089,6 +1101,144 @@ window.addEventListener('keydown', (e) => {
             });
         }
 
+        // 导出「分享版」：把照片 / 文字配置 / 场景参数打包进一个独立 HTML，发给朋友双击即可看
+        window.exportShareHTML = async function () {
+            try {
+                const photos = await loadPhotosFromDB();
+                if (!photos || !photos.length) { alert('还没有照片。先在「上传照片」里加几张，再导出分享版。'); return; }
+                const text = {
+                    line1: document.getElementById('input-line1').value,
+                    line2: document.getElementById('input-line2').value,
+                    fontKey: document.getElementById('font-select').value,
+                    size: parseInt(document.getElementById('slider-fontsize').value, 10) || 100,
+                    color: document.getElementById('color-picker').value
+                };
+                const data = { photos: photos, text: text, config: CONFIG };
+                const json = JSON.stringify(data).replace(/</g, '\\u003c');
+                const url = location.href.split('#')[0];
+                const res = await fetch(url, { cache: 'no-store' });
+                if (!res.ok) throw new Error('读不到页面源码（' + res.status + '）');
+                let src = await res.text();
+                if (src.indexOf('const EXPORTED_DATA = null;') < 0) throw new Error('页面源码格式已变化，无法注入');
+                src = src.replace('const EXPORTED_DATA = null;', 'const EXPORTED_DATA = ' + json + ';');
+                const blob = new Blob([src], { type: 'text/html;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'galaxy-earth-share.html';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                if (window.__flashHint) window.__flashHint('已导出 ' + photos.length + ' 张照片的分享版，发给朋友即可');
+            } catch (e) {
+                alert('导出失败：' + e.message + '\n（请从网址打开页面后再导出，本地双击打开的文件不行）');
+            }
+        };
+        // 只读分享模式：朋友打开 #share 链接，只能看和玩，不能上传/更换照片
+        const VIEW_ONLY = /[#&]share\b/.test(location.hash);
+        if (VIEW_ONLY) document.body.classList.add('view-only');
+
+        window.openShareDialog = function () {
+            const old = document.getElementById('share-choose'); if (old) old.remove();
+            const d = document.createElement('div');
+            d.id = 'share-choose';
+            d.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;';
+            d.innerHTML = '<div style="width:min(560px,90vw);background:rgba(12,14,22,.98);border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:20px;color:#e8e8ee;font:13px/1.7 \'Microsoft YaHei\',sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75)">' +
+                '<div style="color:#d4af37;font-size:15px;margin-bottom:4px;">选择分享方式</div>' +
+                '<div style="color:#8b8b96;font-size:11.5px;margin-bottom:14px;">两种方式各有代价，看你更在意“能用手势”还是“不给外人看”。</div>' +
+
+                '<div class="opt" data-k="link" style="cursor:pointer;border:1px solid rgba(212,175,55,.35);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:rgba(212,175,55,.06)">' +
+                  '<div style="color:#f1d78a;font-size:13px;margin-bottom:3px;">🔗 链接分享 <span style="color:#5fdc8a;font-size:11px;">推荐</span></div>' +
+                  '<div style="color:#b9b9c4;font-size:11.5px;">朋友点开就能看，<b style="color:#5fdc8a;">摄像头手势可用</b>。</div>' +
+                  '<div style="color:#ff9b7a;font-size:11.5px;margin-top:3px;">⚠ 照片要放在仓库 photos/ 里，任何人拿到网址都能看</div>' +
+                '</div>' +
+
+                '<div class="opt" data-k="file" style="cursor:pointer;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:12px 14px;background:rgba(255,255,255,.03)">' +
+                  '<div style="color:#cfd6e4;font-size:13px;margin-bottom:3px;">💾 文件分享</div>' +
+                  '<div style="color:#b9b9c4;font-size:11.5px;">下载一个 HTML 发给朋友，<b style="color:#5fdc8a;">只有收到文件的人能看</b>。</div>' +
+                  '<div style="color:#ff9b7a;font-size:11.5px;margin-top:3px;">⚠ 必须私密时只能这样，因此<b>没有摄像头手势</b>（本地文件浏览器不给摄像头）</div>' +
+                '</div>' +
+
+                '<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="elegant-btn" style="padding:6px 16px;" id="share-cancel">取消</button></div>' +
+                '</div>';
+            document.body.appendChild(d);
+            d.querySelector('#share-cancel').onclick = () => d.remove();
+            d.onclick = (e) => { if (e.target === d) d.remove(); };
+            d.querySelectorAll('.opt').forEach(el => {
+                el.onmouseenter = () => el.style.borderColor = 'rgba(212,175,55,.8)';
+                el.onmouseleave = () => el.style.borderColor = el.dataset.k === 'link' ? 'rgba(212,175,55,.35)' : 'rgba(255,255,255,.14)';
+                el.onclick = () => {
+                    d.remove();
+                    if (el.dataset.k === 'link') window.generateShareLink();
+                    else window.exportShareHTML();
+                };
+            });
+        };
+
+        window.generateShareLink = async function () {
+            const photos = await loadPhotosFromDB();
+            const hasRepo = await fetch('photos/1.jpg', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+            if (!hasRepo) {
+                alert('还没有可分享的照片。\n\n做法：把照片命名为 1.jpg、2.jpg… 放进仓库的 photos/ 文件夹，\n再点「生成分享链接」，朋友打开就有照片，而且能用手势。');
+                return;
+            }
+            const url = location.origin + location.pathname + '#share';
+            let copied = false;
+            try { await navigator.clipboard.writeText(url); copied = true; } catch (e) { }
+            const d = document.createElement('div');
+            d.id = 'share-box';
+            d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,86vw);z-index:9999;background:rgba(12,14,22,.97);border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:18px;color:#e8e8ee;font:13px/1.7 "Microsoft YaHei",sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.7)';
+            d.innerHTML = '<div style="color:#d4af37;font-size:14px;margin-bottom:6px;">🔗 只读分享链接</div>' +
+                '<div style="color:#9aa;font-size:11.5px;margin-bottom:10px;">朋友打开后：能看照片、能用手势，但不能上传或更换照片</div>' +
+                '<input readonly style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfd6e4;border-radius:6px;padding:8px;font:12px monospace;">' +
+                '<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;"><button class="elegant-btn" style="padding:6px 14px;">复制</button><button class="elegant-btn" style="padding:6px 14px;">关闭</button></div>';
+            document.body.appendChild(d);
+            const inp = d.querySelector('input');
+            inp.value = url;
+            const bs = d.querySelectorAll('button');
+            const doCopy = async () => {
+                try { await navigator.clipboard.writeText(url); }
+                catch (e) { inp.select(); document.execCommand('copy'); }
+                bs[0].textContent = '已复制';
+                setTimeout(() => bs[0].textContent = '复制', 1500);
+            };
+            bs[0].onclick = doCopy;
+            bs[1].onclick = () => d.remove();
+            if (copied) bs[0].textContent = '已复制';
+        };
+
+        // 从仓库的 photos/ 目录加载照片：1.jpg、2.jpg ……（也认 png / webp），最多 12 张
+        // 这样部署到 GitHub Pages 后，所有访问者都能看到同一批照片
+        async function loadRepoPhotos(){
+            const exts=['jpg','jpeg','png','webp'];
+            let loaded=0, miss=0;
+            for(let i=1;i<=12;i++){
+                let ok=false;
+                for(const e of exts){
+                    try{
+                        const r=await fetch('photos/'+i+'.'+e,{cache:'force-cache'});
+                        if(!r.ok) continue;
+                        const b=await r.blob();
+                        if(!b.type.startsWith('image/')) continue;
+                        const dataUrl=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b);});
+                        createPhotoTexture(dataUrl,'repo-'+i);
+                        if(loaded===0){ window.__noDefaultPhoto=true; removePhotoById('default'); setTimeout(()=>removePhotoById('default'),800); }
+                        loaded++; ok=true; break;
+                    }catch(err){}
+                }
+                if(ok) miss=0; else if(++miss>=2) break;   // 连续两张都没有就停，别一直 404
+            }
+            return loaded;
+        }
+
+        function removePhotoById(id){
+            for(let i=particleSystem.length-1;i>=0;i--){
+                const pt=particleSystem[i];
+                if(pt.type==='PHOTO'&&pt.photoId===id){
+                    if(pt.mesh&&pt.mesh.parent) pt.mesh.parent.remove(pt.mesh);
+                    particleSystem.splice(i,1);
+                }
+            }
+        }
+
         function createDefaultPhotos(){const c=document.createElement('canvas');c.width=768;c.height=512;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1b2a52');g.addColorStop(0.42,'#c96a3a');g.addColorStop(0.62,'#f2b154');g.addColorStop(1,'#20324f');x.fillStyle=g;x.fillRect(0,0,768,512);const sun=x.createRadialGradient(470,240,0,470,240,120);sun.addColorStop(0,'rgba(255,244,200,1)');sun.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=sun;x.beginPath();x.arc(470,240,120,0,6.2832);x.fill();x.fillStyle='rgba(10,14,26,0.75)';x.fillRect(0,360,768,152);x.font='500 44px Georgia';x.fillStyle='rgba(255,238,200,0.92)';x.textAlign='center';x.fillText("GALAXY EARTH",384,300);createPhotoTexture(c.toDataURL(),'default');}
         // 上传前压缩：解码 → 最长边缩到 1024 → JPEG 0.86（体积通常降到原来的 1/10 左右）
         function compressImage(file, maxSide, quality) {
@@ -1119,7 +1269,7 @@ window.addEventListener('keydown', (e) => {
                 img.src = url;
             });
         }
-        function createPhotoTexture(b,id){
+        function createPhotoTexture(b,id){ if(id==='default'&&window.__noDefaultPhoto) return;
             const img=new Image();
             img.decoding='async';
             img.onload=()=>{
