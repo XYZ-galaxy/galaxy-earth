@@ -520,7 +520,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
                 if(!EXPORTED_DATA) loadTextConfig();
                 
                 const ps=VIEW_ONLY?[]:await loadPhotosFromDB(); 
-                const hadDB=!!(ps&&ps.length>0); if(hadDB){ photoMeshGroup.clear(); particleSystem=particleSystem.filter(p=>p.type!=='PHOTO'); ps.forEach(i=>createPhotoTexture(i.data, i.id)); } const rn=await loadRepoPhotos(); if(rn>0){ window.__noDefaultPhoto=true; } if(rn>0||hadDB){ removePhotoById('default'); } if(!hadDB && rn===0){ createDefaultPhotos(); } setTimeout(()=>window.__updatePhotoCount&&window.__updatePhotoCount(), 800); 
+                const hadDB=!!(ps&&ps.length>0); if(hadDB){ photoMeshGroup.clear(); particleSystem=particleSystem.filter(p=>p.type!=='PHOTO'); ps.forEach(i=>createPhotoTexture(i.data, i.id)); } const rn=await loadRepoPhotos(); if(rn>0){ window.__noDefaultPhoto=true; } if(rn>0||hadDB){ removePhotoById('default'); }
+                 if(!hadDB && rn===0){ createDefaultPhotos(); } setTimeout(()=>window.__updatePhotoCount&&window.__updatePhotoCount(), 800); 
                 
                 const ms=await loadMusicFromDB(); 
                 if(ms){ bgmAudio.src=URL.createObjectURL(ms); if(EXPORTED_DATA) { document.body.addEventListener('click', () => { if(!isMusicPlaying) toggleMusicPlay(); }, { once: true }); } updatePlayBtnUI(false); } 
@@ -1149,7 +1150,8 @@ window.addEventListener('keydown', (e) => {
                       '· 电脑：<b>双击</b>这个文件，用浏览器打开<br>' +
                       '· 若双击后看到一堆代码 → 右键 → <b>打开方式 → 浏览器</b><br>' +
                       '· 手机：先「保存到文件」，再在文件管理里选「用浏览器打开」<br>' +
-                      '· 微信里直接发这个文件，对方手机<b style="color:#ff9b7a;">通常打不开</b>；要用微信传，请改用 <b style="color:#bfe3ff;">📋 分享码</b>' +
+                      '· 微信里直接发这个文件，对方手机<b style="color:#ff9b7a;">通常打不开</b>；要用微信传，请改用 <b style="color:#bfe3ff;">📋 分享码</b><br>' +
+                      '· <b style="color:#ff9b7a;">手机浏览器无法直接打开本地 HTML 文件</b>，手机端请用「链接分享」或「分享码」' +
                     '</div>' +
                     '<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="elegant-btn" style="padding:6px 16px;">知道了</button></div></div>';
                 document.body.appendChild(g);
@@ -1199,6 +1201,7 @@ window.addEventListener('keydown', (e) => {
             }
             if (!list.length) throw new Error('照片读取失败');
             const json = JSON.stringify({ p: list, t: text });
+            window.__lastShareJson = json;
             const raw = new TextEncoder().encode(json);
             try {
                 const cs = new CompressionStream('gzip');
@@ -1226,6 +1229,41 @@ window.addEventListener('keydown', (e) => {
             return JSON.parse(json);
         }
 
+        // 云端短码：把 payload 传到公共 JSON 存储，返回几十字符的短码
+        async function uploadToCloud(json) {
+            // ① jsonblob：POST 后从 Location 头拿 id
+            try {
+                const r = await fetch('https://jsonblob.com/api/jsonBlob', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json
+                });
+                const loc = r.headers.get('Location') || r.headers.get('location') || '';
+                const id = loc ? loc.split('/').filter(Boolean).pop() : '';
+                if (r.ok && id) return 'J' + id;
+            } catch (e) { }
+            // ② jsonstorage：POST 返回 {uri}
+            try {
+                const r = await fetch('https://api.jsonstorage.net/v1/json', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json
+                });
+                const txt = await r.text();
+                const uri = (JSON.parse(txt) || {}).uri || '';
+                if (r.ok && uri) return 'S' + uri;
+            } catch (e) { }
+            return '';
+        }
+
+        async function downloadFromCloud(code) {
+            if (!code) throw new Error('短码为空');
+            const kind = code[0], rest = code.slice(1);
+            let url = '';
+            if (kind === 'J') url = 'https://jsonblob.com/api/jsonBlob/' + rest;
+            else if (kind === 'S') url = rest;
+            else throw new Error('短码格式不对（应以 J 或 S 开头）');
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('短码已失效（' + r.status + '）');
+            return await r.json();
+        }
+
         window.generateShareCode = async function () {
             try {
                 const photos = await loadPhotosFromDB();
@@ -1237,13 +1275,19 @@ window.addEventListener('keydown', (e) => {
                     size: parseInt(document.getElementById('slider-fontsize').value, 10) || 100,
                     color: document.getElementById('color-picker').value
                 };
-                const code = await encodeShareCode(photos, text);
+                const longCode = await encodeShareCode(photos, text);
+                let shortCode = '';
+                try { shortCode = await uploadToCloud(window.__lastShareJson || ''); } catch (e) { }
+                const code = shortCode || longCode;
+                const isShort = !!shortCode;
                 const d = document.createElement('div');
                 d.id = 'share-choose';
                 d.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;';
                 d.innerHTML = '<div style="width:min(560px,90vw);background:rgba(12,14,22,.98);border:1px solid rgba(120,200,255,.4);border-radius:12px;padding:20px;color:#e8e8ee;font:13px/1.7 \'Microsoft YaHei\',sans-serif">' +
                     '<div style="color:#bfe3ff;font-size:15px;margin-bottom:4px;">📋 分享码</div>' +
-                    '<div style="color:#8b8b96;font-size:11.5px;margin-bottom:10px;">共 ' + code.length + ' 个字符。在微信里<b style="color:#ffd479;">当普通文字发</b>给对方；对方打开网站 → 资源管理 → 📥 导入分享码 → 粘贴。</div>' +
+                    '<div style="color:#8b8b96;font-size:11.5px;margin-bottom:10px;">' + (isShort
+                    ? '<b style="color:#5fdc8a;">短码 ' + code.length + ' 个字符</b>（已上传到云端，任何人拿到码都能看）'
+                    : '<b style="color:#ff9b7a;">长码 ' + code.length + ' 个字符</b>（云端暂不可用，只能发完整文字）') + '<br>在微信里当普通文字发；对方打开网站 → 资源管理 → 📥 导入分享码 → 粘贴。</div>' +
                     '<textarea readonly style="width:100%;height:120px;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfd6e4;border-radius:6px;padding:8px;font:11px monospace;resize:none;"></textarea>' +
                     '<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;"><button class="elegant-btn" style="padding:6px 14px;">复制</button><button class="elegant-btn" style="padding:6px 14px;">关闭</button></div></div>';
                 document.body.appendChild(d);
@@ -1274,7 +1318,10 @@ window.addEventListener('keydown', (e) => {
             bs[0].onclick = () => d.remove();
             bs[1].onclick = async () => {
                 try {
-                    const data = await decodeShareCode(ta.value);
+                    const raw = ta.value.trim();
+                    let data;
+                    if (/^[JS][0-9A-Za-z._:\/\\-]{6,}$/.test(raw) && raw.length < 400) data = await downloadFromCloud(raw);
+                    else data = await decodeShareCode(raw);
                     if (data.t) { try { applyTextConfig(data.t.fontKey, data.t.line1, data.t.line2, data.t.size, data.t.color); } catch (e) { } }
                     removePhotoById('default');
                     for (let i = particleSystem.length - 1; i >= 0; i--) {
@@ -1303,12 +1350,6 @@ window.addEventListener('keydown', (e) => {
                   '<div style="color:#ff9b7a;font-size:11.5px;margin-top:3px;">⚠ 照片要放在仓库 photos/ 里，任何人拿到网址都能看</div>' +
                 '</div>' +
 
-                '<div class="opt" data-k="file" style="cursor:pointer;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:12px 14px;background:rgba(255,255,255,.03)">' +
-                  '<div style="color:#cfd6e4;font-size:13px;margin-bottom:3px;">💾 文件分享</div>' +
-                  '<div style="color:#b9b9c4;font-size:11.5px;">下载一个 HTML 发给朋友，<b style="color:#5fdc8a;">只有收到文件的人能看</b>。</div>' +
-                  '<div style="color:#ff9b7a;font-size:11.5px;margin-top:3px;">⚠ 必须私密时只能这样，因此<b>没有摄像头手势</b>（本地文件浏览器不给摄像头）</div>' +
-                '</div>' +
-
                 '<div class="opt" data-k="code" style="cursor:pointer;border:1px solid rgba(120,200,255,.28);border-radius:8px;padding:12px 14px;margin-top:10px;background:rgba(120,200,255,.05)">' +
                   '<div style="color:#bfe3ff;font-size:13px;margin-bottom:3px;">📋 分享码（微信直接发文字）</div>' +
                   '<div style="color:#b9b9c4;font-size:11.5px;">生成一段文字，微信里<b style="color:#5fdc8a;">当普通消息发</b>，对方在网页里粘贴导入。</div>' +
@@ -1325,8 +1366,7 @@ window.addEventListener('keydown', (e) => {
                 el.onclick = () => {
                     d.remove();
                     if (el.dataset.k === 'link') window.generateShareLink();
-                    else if (el.dataset.k === 'code') window.generateShareCode();
-                    else window.exportShareHTML();
+                    else window.generateShareCode();
                 };
             });
         };
@@ -1372,7 +1412,8 @@ window.addEventListener('keydown', (e) => {
                 let ok=false;
                 for(const e of exts){
                     try{
-                        const r=await fetch('photos/'+i+'.'+e,{cache:'force-cache'});
+                        const ctrl=new AbortController(); const tid=setTimeout(()=>ctrl.abort(),1200);
+                        let r; try{ r=await fetch('photos/'+i+'.'+e,{cache:'force-cache',signal:ctrl.signal}); } finally { clearTimeout(tid); }
                         if(!r.ok) continue;
                         const b=await r.blob();
                         if(!b.type.startsWith('image/')) continue;
