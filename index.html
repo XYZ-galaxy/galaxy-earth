@@ -1,0 +1,1719 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#050505"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjU0IiBmb250LXNpemU9IjU0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn46EPC90ZXh0Pjwvc3ZnPg=="><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no"><title>Galaxy-earth-v1.0</title><style>/* ================= 1. 基础设置 ================= */body { margin: 0; overflow: hidden; background-color: #050505; font-family: 'Microsoft YaHei', 'Songti SC', serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        
+
+        /* ================= 2. UI 视觉 (V17.6.3 原版样式) ================= */:root {
+            --glass-bg: rgba(20, 20, 25, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            --accent-gold: #d4af37;
+            --accent-gold-gradient: linear-gradient(135deg, #fceea7 0%, #d4af37 100%);
+            --text-main: #ffffff;
+            --text-sub: #b0b0b5;
+            --panel-width: 210px;
+            --ui-scale: 0.9; 
+        }
+
+        @media screen and (max-height: 800px) { :root { --ui-scale: 0.8; } }
+        @media screen and (min-width: 2000px) { :root { --ui-scale: 1.1; } }
+        :fullscreen { --ui-scale: 1.0; }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0.5px 0.5px 0px var(--glass-highlight), inset -0.5px -0.5px 0px rgba(0,0,0,0.5);
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        #left-sidebar, .bottom-left-panel { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .panel-hidden { transform: translateX(calc(-1 * var(--panel-width) - 50px)) scale(var(--ui-scale)) !important; opacity: 0 !important; pointer-events: none !important; }
+        .hidden { display: none !important; }
+
+        #left-sidebar { position: absolute; top: 15px; left: 15px; width: var(--panel-width); height: calc(100vh - 30px); display: flex; flex-direction: column; gap: 8px; z-index: 20; pointer-events: none; transform: scale(var(--ui-scale)); transform-origin: top left; }
+        .scroll-content { flex: 1; overflow-y: auto; pointer-events: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+        .scroll-content::-webkit-scrollbar { display: none; }
+
+        .bottom-left-panel { position: absolute; bottom: 15px; left: 15px; pointer-events: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: var(--panel-width); padding: 10px; box-sizing: border-box; transform: scale(var(--ui-scale)); transform-origin: bottom left; }
+        .bottom-left-panel .ui-title-main { grid-column: span 2; font-size: 11px; margin-bottom: 4px; padding-bottom: 2px; }
+        .bottom-left-panel .elegant-btn { width: 100%; font-size: 10px; height: 28px; }
+
+        /* 修复 input file 样式 */.bottom-left-panel .elegant-btn { width: 100%; font-size: 10px; height: 28px; position: relative; }
+        .elegant-btn input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+        .ui-title-main { font-family: 'SimSun', 'Songti SC', serif; font-size: 14px; font-weight: bold; color: #fff1c1; text-shadow: 0 0 10px rgba(212, 175, 55, 0.3); border-bottom: 1px solid rgba(212, 175, 55, 0.2); padding-bottom: 4px; margin-bottom: 6px; letter-spacing: 2px; text-align: center; }
+        .ui-title-sub { font-size: 12px; color: #b0b0b5; margin-top: 6px; margin-bottom: 3px; letter-spacing: 1px; font-weight: 700; text-transform: uppercase; }
+        .control-label { color: #aaa; font-size: 11px; font-weight: 700; }
+        .control-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 5px; }
+        .control-row { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
+
+        .particle-scroll-container { max-height: 140px; overflow-y: auto; padding-right: 4px; margin-right: -4px; border-left: 2px solid rgba(212,175,55,0.1); padding-left: 6px; }
+        .particle-scroll-container::-webkit-scrollbar { width: 3px; }
+        .particle-scroll-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 2px; }
+        .particle-scroll-container::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.4); border-radius: 2px; }
+
+        .elegant-btn { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(212, 175, 55, 0.3); color: #d4af37; padding: 5px 0; cursor: pointer; text-transform: uppercase; font-size: 10px; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; border-radius: 4px; box-sizing: border-box; position: relative; overflow: hidden; font-family: 'Microsoft YaHei', sans-serif; text-decoration: none; }
+        .elegant-btn:hover { background: rgba(212, 175, 55, 0.1); border-color: #fff1c1; color: #fff; box-shadow: 0 0 15px rgba(212, 175, 55, 0.4); text-shadow: 0 0 5px rgba(255, 255, 255, 0.8); }
+        .elegant-btn:active { transform: scale(0.98); }
+        .btn-red { border-color: #844; color: #eaa; }
+        .btn-red:hover { background: #522; box-shadow: 0 0 15px rgba(255, 50, 50, 0.3); }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 3px 0; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 1px; cursor: pointer; background: rgba(255, 255, 255, 0.2); border-radius: 1px; }
+        input[type=range]::-webkit-slider-thumb { height: 9px; width: 9px; border-radius: 50%; background: #d4af37; cursor: pointer; -webkit-appearance: none; margin-top: -4px; box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); border: 1px solid #000; transition: transform 0.1s; }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); background: #fff; }
+
+        .input-glass { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); color: #eebb66; padding: 3px; font-size: 10px; outline: none; transition: 0.3s; border-radius: 2px; width: 100%; box-sizing: border-box; text-align: center; height: 24px; }
+        .input-glass:focus { border-color: #d4af37; background: rgba(0,0,0,0.6); }
+        select.input-glass { cursor: pointer; }
+        select.input-glass option { background: #000; color: #d4af37; }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 100%; height: 16px; cursor: pointer; padding: 0; background: none; }
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+        #title-container { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: auto; cursor: move; z-index: 50; transition: color 0.2s; user-select: none; padding: 10px; }
+        .title-line { margin: 0; transition: all 0.2s ease; white-space: nowrap; color: #fceea7; text-shadow: 0 0 30px rgba(255, 255, 255, 0.2); }
+        .top-left-panel { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; width: 100%; box-sizing: border-box; }
+        .interaction-grid { display: flex; gap: 4px; margin-bottom: 4px; }
+        .direction-pad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .dir-btn { background: rgba(255,255,255,0.03); border: 1px solid rgba(212,175,55,0.2); color: #d4af37; text-align: center; cursor: pointer; padding: 5px 0; border-radius: 2px; font-size: 11px; user-select: none; transition: 0.2s; }
+        .dir-btn:hover { background: rgba(212,175,55,0.2); color: #fff; box-shadow: 0 0 8px rgba(212,175,55,0.2); }
+        .dir-btn:active { background: #d4af37; color: #000; }
+        
+        #top-right-controls { position: absolute; top: 15px; right: 15px; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; z-index: 50; }
+        #webcam-wrapper { position: absolute; bottom: 15px; right: 15px; width: 160px; height: 120px; border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 4px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.9); overflow: hidden; z-index: 20; pointer-events: auto; background: #000; transition: opacity 0.4s ease, transform 0.4s ease; }
+        #webcam-wrapper.camera-hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+        #webcam-canvas { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+        #cam-status { position: absolute; bottom: 5px; right: 5px; width: 6px; height: 6px; background: #550000; border-radius: 50%; box-shadow: 0 0 4px #ff0000; z-index: 30; transition: 0.2s; }
+        #cam-status.active { background: #00ff00; box-shadow: 0 0 6px #00ff00; }
+        
+        #delete-manager { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; backdrop-filter: blur(10px); }
+        #photo-grid { display: flex; flex-wrap: wrap; gap: 15px; width: 70%; height: 60%; overflow-y: auto; justify-content: center; padding: 20px; border: 1px solid rgba(212,175,55,0.3); margin: 20px 0; background: rgba(0,0,0,0.5); border-radius: 8px; }
+        .photo-item { width: 80px; height: 80px; position: relative; border: 1px solid #d4af37; transition: 0.2s; cursor: pointer; }
+        .photo-item:hover { transform: scale(1.1); border-color: #fff; box-shadow: 0 0 15px rgba(212,175,55,0.5); }
+        .photo-thumb { width: 100%; height: 100%; object-fit: cover; }
+        .delete-x { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; background: #900; color: white; border-radius: 50%; text-align: center; line-height: 18px; font-size: 12px; cursor: pointer; font-weight: bold; border: 1px solid #fff; }
+        .manager-title { color: #d4af37; font-size: 20px; font-family: 'Microsoft YaHei', serif; letter-spacing: 2px; }
+        
+        #loader { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #050505; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease-out; }
+        .spinner { width: 50px; height: 50px; border: 1px solid rgba(212, 175, 55, 0.1); border-top: 2px solid #d4af37; border-radius: 50%; animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loader-text { color: #d4af37; font-size: 12px; letter-spacing: 4px; margin-top: 25px; font-family: 'Cinzel', serif; opacity: 0.8; }
+        
+
+        /* ================= 4. 摄像头状态 ================= */
+        #cam-msg { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: 9px; line-height: 1.25;
+            color: #f1d78a; background: linear-gradient(transparent, rgba(0,0,0,0.8)); text-align: center; pointer-events: none; }
+        .cam-retry { position: absolute; top: 2px; left: 2px; display: none; padding: 2px 7px; font-size: 10px; line-height: 1.4;
+            color: #050505; background: #d4af37; border: none; border-radius: 3px; cursor: pointer; z-index: 31; font-family: inherit; }
+        .cam-retry.show { display: block; }
+        #gesture-hint { position: absolute; bottom: 10px; width: 100%; text-align: center; color: rgba(212,175,55,0.7); font-size: 10px; pointer-events: none; text-shadow: 0 0 5px #000; z-index: 5; }
+
+        /* ================= 3. 移动端适配 (v17.6.5-m) ================= */
+        #mobile-bar { display: none; }
+        @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+            :root { --ui-scale: 1; }
+            html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+            body { -webkit-user-select: none; user-select: none; }
+            #canvas-container { height: 100vh; height: 100dvh; touch-action: none; }
+            #title-container { top: 12%; padding: 6px; cursor: default; }
+            .title-line { white-space: normal; }
+
+            #top-right-controls { top: calc(6px + env(safe-area-inset-top)); right: 6px; gap: 6px; }
+            #top-right-controls .elegant-btn { font-size: 11px !important; min-height: 34px; padding: 4px 10px !important; }
+
+            #left-sidebar {
+                position: fixed; left: 6px; right: 6px; bottom: calc(74px + env(safe-area-inset-bottom)); top: auto;
+                width: auto; height: auto; box-sizing: border-box; max-height: 58vh; max-height: 58dvh; overflow-y: auto;
+                -webkit-overflow-scrolling: touch; transform: none; transform-origin: bottom center;
+                pointer-events: auto; padding: 8px 8px calc(78px + env(safe-area-inset-bottom)); border-radius: 16px;
+                background: rgba(10,10,14,0.95); border: 1px solid rgba(255,255,255,0.10);
+                box-shadow: 0 12px 40px rgba(0,0,0,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+                transition: transform .35s cubic-bezier(.4,0,.2,1), opacity .35s; z-index: 40;
+            }
+            #left-sidebar > .glass-panel, #left-sidebar > .top-left-panel {
+                background: transparent !important; border: none !important; box-shadow: none !important;
+                backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 6px; overflow: visible !important;
+            }
+            #left-sidebar.panel-hidden { transform: translateY(calc(100% + 110px)) !important; opacity: 0 !important; pointer-events: none !important; }
+            .bottom-left-panel { position: static !important; width: 100% !important; transform: none !important; margin-top: 6px; padding: 8px; }
+            .bottom-left-panel .elegant-btn { min-height: 40px; font-size: 12px !important; }
+
+            .elegant-btn { min-height: 38px; font-size: 12px; }
+            .dir-btn { min-height: 44px; font-size: 15px; padding: 0; line-height: 44px; }
+            input[type=range] { height: 28px; }
+            input[type=range]::-webkit-slider-thumb { height: 18px; width: 18px; margin-top: -9px; }
+            .input-glass, select.input-glass, input[type=text] { font-size: 16px !important; height: 38px; }
+            .ui-title-sub { font-size: 12px; }
+            .particle-scroll-container { max-height: 170px; }
+
+            #gesture-hint { bottom: calc(70px + env(safe-area-inset-bottom)); font-size: 11px; }
+            #webcam-wrapper { top: calc(6px + env(safe-area-inset-top)); left: 6px; right: auto; bottom: auto; width: 96px; height: 72px; }
+            #photo-grid { width: 92% !important; }
+
+            #mobile-bar {
+                display: flex; position: fixed; left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom));
+                gap: 6px; z-index: 60;
+            }
+            .mbtn {
+                flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+                height: 58px; border-radius: 12px; border: 1px solid rgba(212,175,55,0.35);
+                background: rgba(18,18,24,0.82); color: #f1d78a; font-size: 11px; letter-spacing: 1px;
+                backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 0; font-family: inherit;
+            }
+            .mbtn b { font-size: 19px; font-weight: 400; line-height: 1; }
+            .mbtn:active { background: rgba(212,175,55,0.24); color: #fff; }
+            #mobile-bar.hidden { display: none !important; }
+        }
+        @media (max-width: 900px) and (max-height: 460px) {
+            #left-sidebar { max-height: 84vh; max-height: 84dvh; }
+        }
+        @media (hover: none) and (pointer: coarse) and (max-height: 460px) {
+            .mbtn { height: 44px; font-size: 10px; letter-spacing: 0; }
+            .mbtn b { font-size: 15px; }
+            #gesture-hint { display: none; }
+            #left-sidebar { bottom: calc(52px + env(safe-area-inset-bottom)); max-height: 78vh; max-height: 78dvh; }
+            #webcam-wrapper { width: 78px; height: 58px; }
+            #title-container { top: 4%; }
+        }
+    /* ==== 右上角：手势说明 ==== */
+        #gesture-help { pointer-events: auto; position: relative; }
+        #gesture-help > summary {
+            list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 6px 12px; border: 1px solid rgba(212,175,55,.3); border-radius: 4px;
+            background: rgba(20,20,25,.75); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            color: #d4af37; font-size: 11px; letter-spacing: 1px; user-select: none; white-space: nowrap;
+            transition: all .25s ease; font-family: 'Microsoft YaHei', sans-serif;
+        }
+        #gesture-help > summary::-webkit-details-marker { display: none; }
+        #gesture-help > summary:hover { border-color: #fff1c1; color: #fff; box-shadow: 0 0 15px rgba(212,175,55,.4); }
+        #gesture-help[open] > summary { border-color: rgba(212,175,55,.75); color: #fff1c1; }
+        .gh-panel {
+            position: absolute; right: 0; top: calc(100% + 6px); width: 236px; padding: 10px 12px; border-radius: 10px;
+            background: rgba(10,10,14,.965); border: 1px solid rgba(212,175,55,.28);
+            box-shadow: 0 16px 40px rgba(0,0,0,.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            text-align: left; animation: ghIn .22s ease-out;
+        }
+        @keyframes ghIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+        .gh-title {
+            font-size: 11px; color: #f1d78a; letter-spacing: 2px; margin-bottom: 7px;
+            padding-bottom: 6px; border-bottom: 1px solid rgba(212,175,55,.18); text-align: center;
+        }
+        .gh-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3.5px 0; font-size: 11.5px; color: #b9b9c4; }
+        .gh-row b { color: #fff; font-weight: 400; }
+        .gh-kbd { margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(255,255,255,.08); }
+        .gh-kbd span {
+            display: inline-block; padding: 1px 5px; margin: 0 2px 2px 0; border-radius: 3px;
+            border: 1px solid rgba(212,175,55,.25); background: rgba(212,175,55,.07);
+            color: #d4af37; font-size: 10px; letter-spacing: .5px;
+        }
+        .gh-note { margin-top: 7px; font-size: 10.5px; line-height: 1.6; color: #7e7e8a; }
+        .gh-note em { font-style: normal; color: #b9a06a; }
+        @media (max-width: 760px) {
+            .gh-panel { width: 196px; padding: 9px 10px; }
+            .gh-row { font-size: 11px; padding: 3px 0; }
+            .gh-kbd { display: none; }
+            .gh-note { font-size: 10px; line-height: 1.55; }
+            #gesture-help > summary { font-size: 11px; padding: 5px 10px; }
+        }
+                /* ==== 场景定制：色板 ==== */
+        .swatches { display: flex; gap: 5px; flex-wrap: wrap; margin: 2px 0 2px; }
+        .sw {
+            width: 18px; height: 18px; border-radius: 50%; padding: 0; cursor: pointer;
+            background: var(--c); border: 1px solid rgba(255,255,255,.28);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .sw:hover { transform: scale(1.18); border-color: #fff; }
+        .sw.active { box-shadow: 0 0 0 2px rgba(212,175,55,.95); border-color: #fff1c1; }
+                .photo-count { font-size: 10.5px; color: #9a9aa8; text-align: center; margin: -2px 0 5px; letter-spacing: .5px; }
+                body.drop-active::after {
+            content: '松手即可添加照片'; position: fixed; inset: 0; z-index: 9998;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(6,10,20,.72); border: 2px dashed rgba(212,175,55,.7);
+            color: #ffe6b0; font-size: 18px; letter-spacing: 2px; pointer-events: none;
+        }
+                /* 左栏可滚动，避免内容被挤压 */
+        #left-sidebar > .top-left-panel { flex: 0 0 auto; max-height: 64vh; overflow-y: auto; scrollbar-width: none; }
+        #left-sidebar > .top-left-panel::-webkit-scrollbar { display: none; }
+        #left-sidebar > .top-left-panel > * { flex: 0 0 auto; }
+        .particle-scroll-container { max-height: none !important; overflow: visible !important; border-left: none; padding-left: 0; }
+        #left-sidebar .control-row { margin-bottom: 1px; }
+        #left-sidebar .ui-title-sub { margin-top: 5px; margin-bottom: 2px; }
+                /* ==== 右上角三键统一外框 ==== */
+        #top-right-controls #fs-btn,
+        #top-right-controls #toggle-ui-btn,
+        #top-right-controls #gesture-help > summary {
+            width: 118px; height: 32px; padding: 0 !important; margin: 0;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            font-family: 'Microsoft YaHei', sans-serif; font-size: 11px; letter-spacing: .5px; white-space: nowrap;
+            border: 1px solid rgba(212,175,55,.32); border-radius: 5px;
+            background: rgba(18,18,24,.78); color: #d4af37;
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            box-shadow: none; cursor: pointer; user-select: none; box-sizing: border-box;
+            transition: border-color .2s ease, color .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        #top-right-controls #fs-btn:hover,
+        #top-right-controls #toggle-ui-btn:hover,
+        #top-right-controls #gesture-help > summary:hover {
+            border-color: #fff1c1; color: #fff; background: rgba(26,26,34,.86);
+            box-shadow: 0 0 14px rgba(212,175,55,.35);
+        }
+        #top-right-controls #gesture-help[open] > summary { border-color: rgba(212,175,55,.82); color: #fff1c1; }
+        #top-right-controls #gesture-help > summary::-webkit-details-marker { display: none; }
+        .gh-sec {
+            font-size: 10px; color: #7f7f8c; letter-spacing: 1.5px;
+            margin: 7px 0 3px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.06);
+        }
+        .gh-sec:first-of-type { margin-top: 2px; padding-top: 0; border-top: none; }
+                /* ==== 场景定制：紧凑排版 ==== */
+        .sec-head {
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 10px; letter-spacing: 1.4px; color: #85858f;
+            margin: 9px 0 3px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.055);
+        }
+        .sec-head:first-of-type { border-top: none; margin-top: 2px; padding-top: 0; }
+        .sec-head .val { font-size: 10px; color: #d4af37; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+        .ctl { margin: 0 0 1px; }
+        .ctl label {
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 11px; color: #b6b6c2; line-height: 1.4;
+        }
+        .ctl label b { color: #d4af37; font-weight: 400; font-size: 10px; font-variant-numeric: tabular-nums; }
+        .ctl input[type=range] { height: 13px; margin: 0; }
+        .ctl input[type=range]::-webkit-slider-thumb { height: 9px; width: 9px; margin-top: -4px; }
+        .music-row { display: flex; align-items: center; gap: 6px; }
+        .music-row .elegant-btn { flex: 0 0 auto; width: 34px; height: 26px; font-size: 13px; padding: 0; }
+        .music-row input[type=range] { flex: 1 1 auto; height: 13px; margin: 0; }
+        .reset-btn { width: 100%; margin-top: 10px; height: 28px; font-size: 11px; }
+        #color-picker {
+            width: 26px; height: 18px; padding: 0; border: 1px solid rgba(255,255,255,.18);
+            border-radius: 50%; background: none; cursor: pointer; margin-left: auto;
+        }
+        .swatches { align-items: center; gap: 4px; }
+                /* 可折叠分区 */
+        .sec-block { border: none; margin: 0; }
+        .sec-block > summary { list-style: none; cursor: pointer; }
+        .sec-block > summary::-webkit-details-marker { display: none; }
+        .sec-block > summary i {
+            font-style: normal; font-size: 9px; color: #6f6f7a; transition: transform .2s ease;
+        }
+        .sec-block[open] > summary i { transform: rotate(90deg); }
+        .sec-block > summary:hover { color: #d4af37; }
+        .swatches { flex-wrap: nowrap; }
+        .sw { width: 16px; height: 16px; flex: 0 0 auto; }
+                /* 交互中控：行内标签 + 更小的方向键 */
+        #left-sidebar .control-row { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+        #left-sidebar .control-row .control-label { flex: 0 0 auto; font-size: 11px; color: #b6b6c2; }
+        #left-sidebar .control-row input[type=range] { flex: 1 1 auto; height: 13px; margin: 0; }
+        .direction-pad { gap: 3px; margin-top: 5px; padding-top: 5px; }
+        .dir-btn { padding: 1px 0; font-size: 9px; line-height: 1.35; }
+        .sec-block > summary i { color: #9a9aa6; font-size: 10px; }
+                /* 左栏整体滚动；底部给「资源管理」留出空间，避免互相压住 */
+        #left-sidebar {
+            overflow-y: auto !important; overflow-x: hidden;
+            pointer-events: auto; scrollbar-width: none;
+            padding-right: 2px; padding-bottom: 188px;
+        }
+        /* 底部渐隐，提示还能往下滚 */
+        #left-sidebar::after {
+            content: ''; position: sticky; bottom: 0; left: 0; display: block;
+            height: 26px; margin-top: -26px; pointer-events: none;
+            background: linear-gradient(to bottom, rgba(5,7,15,0), rgba(5,7,15,.92));
+        }
+        #left-sidebar::-webkit-scrollbar { display: none; }
+        #left-sidebar > .top-left-panel { max-height: none !important; overflow: visible !important; }
+                /* 资源管理固定在左下，层级高于左栏滚动内容 */
+        .bottom-left-panel { z-index: 30; }
+                @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+            #left-sidebar { padding-bottom: 10px !important; height: auto !important; max-height: 58vh !important; }
+            .sec-head { margin: 7px 0 2px; padding-top: 6px; }
+        }
+        </style><script type="importmap">
+        { "imports": { "three": "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js", "three/addons/": "https://registry.npmmirror.com/three/0.160.0/files/examples/jsm/", "@mediapipe/tasks-vision": "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.3/files/vision_bundle.mjs" } }
+    </script></head><body><div id="loader"><div class="spinner"></div><div class="loader-text">SYSTEM INITIALIZING</div></div><div id="canvas-container"></div><div id="title-container"><h1 id="display-line1" class="title-line">Galaxy</h1><h1 id="display-line2" class="title-line">Earth</h1></div><div id="ui-layer"><div id="top-right-controls"><button class="elegant-btn glass-panel" id="fs-btn" onclick="toggleFullScreen()" style="padding: 6px 12px;">⛶ 全屏显示</button><button class="elegant-btn glass-panel" id="toggle-ui-btn" onclick="toggleUI()" style="padding: 6px 12px;">👁 隐藏界面</button><details id="gesture-help"><summary>✋ 手势说明</summary><div class="gh-panel">
+<div class="gh-title">手 势 控 制</div>
+
+<div class="gh-sec">聚合 · 星系</div>
+<div class="gh-row"><span>张开手掌</span><b>炸成星尘</b></div>
+<div class="gh-row"><span>握拳</span><b>保持星系</b></div>
+<div class="gh-row"><span>手掌左右移动</span><b>旋转视角</b></div>
+
+<div class="gh-sec">散开 · 星尘</div>
+<div class="gh-row"><span>拇指 + 食指捏合</span><b>抓取照片</b></div>
+<div class="gh-row"><span>握拳</span><b>聚成星系</b></div>
+
+<div class="gh-sec">照片 · 展示中</div>
+<div class="gh-row"><span>再捏合 / 握拳</span><b>收回星尘</b></div>
+<div class="gh-row"><span>张开手掌</span><b>炸开星尘</b></div>
+
+<div class="gh-kbd"><span>空格 聚合</span><span>Z 散开</span><span>X 抓图</span><span>← → 旋转</span></div>
+<div class="gh-note">手掌距镜头 <em>20–30cm</em>，手背朝外、光线充足。<br>捏合要“捏住”约 <em>0.1 秒</em>，手指擦过不会触发；<br>张开 / 握拳保持 <em>0.2 秒</em> 才切换形态。<br>鼠标拖动可在聚合态 360° 旋转，方向键微调。<br>没有摄像头也不影响：鼠标和键盘同样能玩。</div>
+</div></details></div><div id="left-sidebar"><div class="top-left-panel glass-panel"><div class="ui-title-main">场景定制</div>
+
+  <div class="sec-head">祝福语录</div>
+  <input type="text" id="input-line1" class="input-glass" placeholder="第一行文字" oninput="updateTextConfig()">
+  <input type="text" id="input-line2" class="input-glass" placeholder="第二行文字" oninput="updateTextConfig()" style="margin-top:3px;">
+
+  <div class="sec-head">字体</div>
+  <select id="font-select" class="input-glass" onchange="updateTextConfig()">
+    <option value="style1">书法韵味 · 行楷</option>
+    <option value="style2">古典衬线 · Cinzel</option>
+    <option value="style3">优雅手写 · Script</option>
+    <option value="style4">粗体艺术 · Impact</option>
+    <option value="style5">复古重磅 · Abril</option>
+    <option value="style6">端庄楷体 · KaiTi</option>
+    <option value="style7">书卷宋体 · SimSun</option>
+    <option value="style8">古拙隶书 · LiSu</option>
+    <option value="style9">等宽科技 · Mono</option>
+    <option value="style10">圆润童趣 · YouYuan</option>
+  </select>
+
+  <div class="sec-head">字号 <span class="val" id="val-fontsize">100%</span></div>
+  <div class="ctl"><input type="range" min="50" max="250" value="100" id="slider-fontsize"
+       oninput="updateTextConfig();__setVal('val-fontsize',this.value+'%')"></div>
+
+  <div class="sec-head">颜色 <span class="val" id="val-color">#fceea7</span></div>
+  <div class="swatches" id="swatches">
+    <button class="sw" data-c="#fceea7" style="--c:#fceea7" title="香槟金"></button>
+    <button class="sw" data-c="#ffffff" style="--c:#ffffff" title="纯白"></button>
+    <button class="sw" data-c="#bfe3ff" style="--c:#bfe3ff" title="冰蓝"></button>
+    <button class="sw" data-c="#ffd0e0" style="--c:#ffd0e0" title="樱粉"></button>
+    <button class="sw" data-c="#c8ffd8" style="--c:#c8ffd8" title="薄荷"></button>
+    <button class="sw" data-c="#d9c2ff" style="--c:#d9c2ff" title="淡紫"></button>
+    <button class="sw" data-c="#ffb37a" style="--c:#ffb37a" title="暖橙"></button>
+    <button class="sw" data-c="#9fd8ff" style="--c:#9fd8ff" title="天青"></button>
+    <input type="color" id="color-picker" value="#fceea7" oninput="updateTextConfig();__setVal('val-color',this.value)" title="自定义颜色">
+  </div>
+
+  <details class="sec-block">
+    <summary class="sec-head"><span>银河</span><i>▸</i></summary>
+    <div class="ctl"><label>粒子数量 <b id="val-tree">4200</b></label>
+      <input type="range" min="600" max="6000" step="200" value="4200" id="slider-tree"
+        oninput="__setVal('val-tree',this.value)" onchange="applyParticleSettings()"></div>
+    <div class="ctl"><label>星系大小 <b id="val-gsize">15.8</b></label>
+      <input type="range" min="8" max="22" step="0.5" value="15.84" id="slider-galaxy-size"
+        oninput="__setVal('val-gsize',this.value)" onchange="applyParticleSettings()"></div>
+    <div class="ctl"><label>盘面厚度 <b id="val-gthick">0.62</b></label>
+      <input type="range" min="0.3" max="1.6" step="0.05" value="0.62" id="slider-galaxy-thick"
+        oninput="__setVal('val-gthick',this.value)" onchange="applyParticleSettings()"></div>
+    <div class="ctl"><label>旋臂紧密度 <b id="val-gtight">2.6</b></label>
+      <input type="range" min="1.5" max="4" step="0.1" value="2.6" id="slider-galaxy-tight"
+        oninput="__setVal('val-gtight',this.value)" onchange="applyParticleSettings()"></div>
+  </details>
+
+  <details class="sec-block">
+    <summary class="sec-head"><span>星尘与星空</span><i>▸</i></summary>
+    <div class="ctl"><label>星尘密度 <b id="val-dust">2500</b></label>
+      <input type="range" min="500" max="5000" step="100" value="2500" id="slider-dust"
+        oninput="__setVal('val-dust',this.value)" onchange="applyParticleSettings()"></div>
+    <div class="ctl"><label>星星数量 <b id="val-snowc">1500</b></label>
+      <input type="range" min="0" max="3000" step="100" value="1500" id="slider-snow-count"
+        oninput="__setVal('val-snowc',this.value)" onchange="updateSnowSettings()"></div>
+    <div class="ctl"><label>星星大小 <b id="val-snows">0.12</b></label>
+      <input type="range" min="0.05" max="0.3" step="0.01" value="0.12" id="slider-snow-size"
+        oninput="__setVal('val-snows',this.value)" onchange="updateSnowSettings()"></div>
+    <div class="ctl"><label>闪烁速度 <b id="val-snowv">3.5</b></label>
+      <input type="range" min="1.0" max="8.0" step="0.5" value="3.5" id="slider-snow-speed"
+        oninput="updateSnowSpeed(this.value);__setVal('val-snowv',this.value)"></div>
+  </details>
+
+  <details class="sec-block">
+    <summary class="sec-head"><span>背景音乐</span><i>▸</i></summary>
+    <div class="music-row">
+      <button class="elegant-btn" onclick="toggleMusicPlay()" id="play-btn" title="播放 / 暂停">⏯</button>
+      <button class="elegant-btn" onclick="replayMusic()" title="重播">⟲</button>
+      <input type="range" min="0" max="100" value="50" id="slider-volume"
+        oninput="updateVolume(this.value);__setVal('val-vol',this.value)" title="音量">
+      <b class="val" id="val-vol" style="min-width:24px;text-align:right">50</b>
+    </div>
+  </details>
+
+  <button class="elegant-btn reset-btn" onclick="applyParticleSettings()">⚡ 重置场景</button>
+</div>
+                <div class="top-left-panel glass-panel"><div class="ui-title-main">交互中控</div><div class="ui-title-sub">形态切换</div><div class="interaction-grid"><button class="elegant-btn" style="flex:1;" onclick="setMode('TREE')">聚合 (Space)</button><button class="elegant-btn" style="flex:1;" onclick="setMode('SCATTER')">散开 (Z)</button></div><button class="elegant-btn" style="width:100%;" onclick="smartGrab()">抓取照片 (X)</button><div class="control-row" style="margin-top:8px;"><span class="control-label">旋转速度 (聚合)</span><input type="range" min="0" max="1.5" step="0.05" value="0.30" id="slider-tree-spin" oninput="updateTreeSpin(this.value)"></div><div class="control-row" style="margin-top:2px;"><span class="control-label">旋转速度 (散开)</span><input type="range" min="0.1" max="5.0" step="0.1" value="1.4" oninput="updateRotationSpeed(this.value)"></div><div class="direction-pad"><div></div><div class="dir-btn" onmousedown="startRotate('up')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▲</div><div></div><div class="dir-btn" onmousedown="startRotate('left')" onmouseup="stopRotate()" onmouseleave="stopRotate()">◀</div><div class="dir-btn" onclick="resetRotation()" style="font-size:10px;">●</div><div class="dir-btn" onmousedown="startRotate('right')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▶</div><div></div><div class="dir-btn" onmousedown="startRotate('down')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▼</div><div></div></div></div></div></div>
+                <div class="bottom-left-panel glass-panel"><div class="ui-title-main" style="font-size:12px; margin-bottom:5px;">资源管理</div><div id="photo-count" class="photo-count">已添加 0 张照片</div><label class="elegant-btn"> ＋ 上传照片（可多选） <input type="file" id="file-input" multiple accept="image/*"> </label><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept=".mp3,audio/mpeg"> </label><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button></div>
+                <div id="gesture-hint">正在初始化系统...</div><div id="webcam-wrapper"><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status"></div><div id="cam-msg">摄像头未启动</div><button id="cam-retry" class="cam-retry" title="重试摄像头">重试</button></div><video id="webcam-video" autoplay playsinline muted style="display:none"></video><div id="delete-manager" class="hidden"><div class="manager-title">照片库管理</div><div id="photo-grid"></div><div class="manager-actions"><button class="elegant-btn btn-red glass-panel" onclick="clearAllPhotos()" style="padding: 8px 20px;">清空所有</button><button class="elegant-btn glass-panel" onclick="closeDeleteManager()" style="padding: 8px 20px;">关闭</button></div></div><div id="mobile-bar">
+            <button class="mbtn" id="mb-tree"><b>🎄</b><span>聚合</span></button>
+            <button class="mbtn" id="mb-scatter"><b>✨</b><span>散开</span></button>
+            <button class="mbtn" id="mb-grab"><b>🖼</b><span>抓图</span></button>
+            <button class="mbtn" id="mb-cam"><b>📷</b><span>镜头</span></button>
+            <button class="mbtn" id="mb-settings"><b>⚙</b><span>设置</span></button>
+        </div><script type="module">import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // Clean Database Name
+const DB_NAME = "GrandTreeDB_v17_Clean"; 
+        const EXPORTED_DATA = null;
+
+        let CONFIG = {
+            colors: { bg: 0x000000, champagneGold: 0xffd966, deepGreen: 0x03180a, accentRed: 0x990000 },
+            particles: { count: 4200, dustCount: 2500, treeHeight: 24, treeRadius: 8 },
+            galaxy: { radius: 15.84, thickness: 0.62, arms: 2, bulge: 0.24, tightness: 2.6 },
+            snow: { count: 1500, range: 70, speed: 3.5, sizeBase: 0.12, sizeVar: 0.1 }, 
+            camera: { z: 50 },
+            interaction: { rotationSpeed: 1.4, treeSpin: 0.30, grabRadius: 0.38 }
+        };
+
+        const STATE = { mode: 'TREE', focusTarget: null, focusType: 0, hand: { detected: false, x: 0, y: 0 }, rotation: { x: 0, y: 0 }, uiVisible: true, cameraVisible: true };
+        let manualRotateState = { x: 0, y: 0 };
+        const FONT_STYLES = {
+            'style1': { font: "'STXingkai','Xingkai SC','KaiTi','STKaiti',cursive", spacing: "4px", shadow: "2px 2px 8px rgba(180,50,50,0.8)", transform: "none" },
+            'style2': { font: "'Cinzel','Georgia','Times New Roman',serif", spacing: "6px", shadow: "0 0 20px rgba(255,215,0,0.5)", transform: "none" },
+            'style3': { font: "'Great Vibes','Snell Roundhand','Segoe Script',cursive", spacing: "1px", shadow: "0 0 15px rgba(255,200,255,0.7)", transform: "none" },
+            'style4': { font: "'Impact','Haettenschweiler','Arial Black',sans-serif", spacing: "2px", shadow: "0 0 12px rgba(255,255,255,0.6)", transform: "none" },
+            'style5': { font: "'Abril Fatface','Georgia',serif", spacing: "0px", shadow: "0 5px 15px rgba(0,0,0,0.8)", transform: "none" },
+            'style6': { font: "'KaiTi','STKaiti','Kaiti SC',serif", spacing: "3px", shadow: "0 0 16px rgba(255,225,160,0.6)", transform: "none" },
+            'style7': { font: "'Songti SC','SimSun','Noto Serif CJK SC',serif", spacing: "7px", shadow: "0 0 18px rgba(255,210,140,0.45)", transform: "none" },
+            'style8': { font: "'LiSu','STLiti','Songti SC',serif", spacing: "6px", shadow: "0 0 18px rgba(255,190,120,0.5)", transform: "none" },
+            'style9': { font: "'JetBrains Mono','Cascadia Code','Consolas',monospace", spacing: "4px", shadow: "0 0 12px rgba(120,200,255,0.8)", transform: "none" },
+            'style10': { font: "'YouYuan','Yuanti SC','PingFang SC','Microsoft YaHei',sans-serif", spacing: "3px", shadow: "0 0 16px rgba(255,180,120,0.6)", transform: "none" }
+        };
+
+        let db;
+        function initDB() { if(EXPORTED_DATA) return Promise.resolve(null); return new Promise(r=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:"id"});if(!d.objectStoreNames.contains('music'))d.createObjectStore('music',{keyPath:"id"})};q.onsuccess=e=>{db=e.target.result;r(db)};q.onerror=()=>r(null)});}
+        function savePhotoToDB(b){if(!db)return null;const t=db.transaction('photos',"readwrite");const i=Date.now()+Math.random().toString();t.objectStore('photos').add({id:i,data:b});return i;}
+        function loadPhotosFromDB(){if(EXPORTED_DATA) return Promise.resolve(EXPORTED_DATA.photos || []); if(!db)return Promise.resolve([]); return new Promise(r=>{db.transaction('photos',"readonly").objectStore('photos').getAll().onsuccess=e=>r(e.target.result)});}
+        function deletePhotoFromDB(i){if(db)db.transaction('photos',"readwrite").objectStore('photos').delete(i);}
+        function clearPhotosDB(){if(db)db.transaction('photos',"readwrite").objectStore('photos').clear();}
+        function saveMusicToDB(b){if(!db)return;const t=db.transaction('music',"readwrite");t.objectStore('music').put({id:'bgm',data:b});}
+        function loadMusicFromDB(){if(EXPORTED_DATA && EXPORTED_DATA.music) return Promise.resolve(dataURLtoBlob(EXPORTED_DATA.music)); if(!db)return Promise.resolve(null);return new Promise(r=>{db.transaction('music',"readonly").objectStore('music').get('bgm').onsuccess=e=>r(e.target.result?e.target.result.data:null)});}
+        function dataURLtoBlob(dataurl) { var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n); while(n--){ u8arr[n] = bstr.charCodeAt(n); } return new Blob([u8arr], {type:mime}); }
+
+        let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true; let isMusicPlaying=false;
+        let starField = null, galaxyCore = null, galaxyHalo = null, FX_FLASH = 0;
+        const GALAXY_TILT = -0.42;   // 星系盘相对相机的倾角，形成 3/4 视角
+
+        async function init() {
+            if (EXPORTED_DATA) {
+                document.body.classList.add('exported-mode');
+                CONFIG = EXPORTED_DATA.config;
+                setTimeout(() => applyTextConfig(EXPORTED_DATA.text.fontKey, EXPORTED_DATA.text.line1, EXPORTED_DATA.text.line2, EXPORTED_DATA.text.size, EXPORTED_DATA.text.color), 100);
+            }
+
+            initThree(); setupEnvironment(); setupLights(); createTextures(); createParticles(); createDust(); createSnow(); createDeepField(); createDefaultPhotos(); setupPostProcessing(); setupEvents(); if(window.setupEventsUI) setupEventsUI(); animate();
+            
+            const loader = document.getElementById('loader');
+            if(loader) { loader.style.opacity = 0; setTimeout(() => loader.remove(), 500); }
+
+            try {
+                await initDB();
+                if(!EXPORTED_DATA) loadTextConfig();
+                
+                const ps=await loadPhotosFromDB(); 
+                if(ps?.length>0){ photoMeshGroup.clear(); particleSystem=particleSystem.filter(p=>p.type!=='PHOTO'); ps.forEach(i=>createPhotoTexture(i.data, i.id)); } setTimeout(()=>window.__updatePhotoCount&&window.__updatePhotoCount(), 800); 
+                
+                const ms=await loadMusicFromDB(); 
+                if(ms){ bgmAudio.src=URL.createObjectURL(ms); if(EXPORTED_DATA) { document.body.addEventListener('click', () => { if(!isMusicPlaying) toggleMusicPlay(); }, { once: true }); } updatePlayBtnUI(false); } 
+            } catch(e){console.warn(e);}
+            
+            initMediaPipe(); 
+            initDraggableTitle();
+            
+            setMode('TREE');
+        }
+
+        function initDraggableTitle(){const t=document.getElementById('title-container');let d=false,ox=0,oy=0;const start=e=>{const r=t.getBoundingClientRect();d=true;ox=e.clientX-r.left;oy=e.clientY-r.top;t.style.transform='none';t.style.left=r.left+'px';t.style.top=r.top+'px';};const move=e=>{if(!d)return;const w=window.innerWidth,h=window.innerHeight;t.style.left=Math.max(-30,Math.min(w-60,Math.round(e.clientX-ox)))+'px';t.style.top=Math.max(0,Math.min(h-70,Math.round(e.clientY-oy)))+'px';};t.addEventListener('pointerdown',e=>{try{t.setPointerCapture(e.pointerId)}catch(_){};start(e);});t.addEventListener('pointermove',move);['pointerup','pointercancel','pointerleave'].forEach(n=>t.addEventListener(n,()=>{d=false;}));}
+        window.toggleUI=()=> { STATE.uiVisible=!STATE.uiVisible; document.getElementById('left-sidebar').classList.toggle('panel-hidden', !STATE.uiVisible); document.querySelector('.bottom-left-panel').classList.toggle('panel-hidden', !STATE.uiVisible); };
+        window.toggleCameraDisplay=()=> { STATE.cameraVisible=!STATE.cameraVisible; document.getElementById('webcam-wrapper').classList.toggle('camera-hidden', !STATE.cameraVisible); };
+        window.toggleFullScreen=()=> { if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen(); };
+        function loadTextConfig() { const s=JSON.parse(localStorage.getItem('v16_text_config')); if(s){ document.getElementById('input-line1').value=s.line1||""; document.getElementById('input-line2').value=s.line2||""; document.getElementById('font-select').value=s.fontKey||"style1"; document.getElementById('slider-fontsize').value=s.size||100; document.getElementById('color-picker').value=s.color||"#fceea7"; applyTextConfig(s.fontKey,s.line1,s.line2,s.size,s.color); } else { document.getElementById('input-line1').value="Galaxy"; document.getElementById('input-line2').value="Earth"; applyTextConfig("style1","Galaxy","Earth",100,"#fceea7"); } }
+        window.updateTextConfig=()=> { const k=document.getElementById('font-select').value, l1=document.getElementById('input-line1').value, l2=document.getElementById('input-line2').value, s=document.getElementById('slider-fontsize').value, c=document.getElementById('color-picker').value; localStorage.setItem('v16_text_config',JSON.stringify({fontKey:k,line1:l1,line2:l2,size:s,color:c})); applyTextConfig(k,l1,l2,s,c); };
+        // 滑块的数值回显
+        window.__setVal = function (id, v) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = v;
+        };
+
+        // 颜色预设
+        (function bindSwatches(){
+            var box = document.getElementById('swatches');
+            if (!box) return;
+            function sync() {
+                var c = document.getElementById('color-picker').value.toLowerCase();
+                box.querySelectorAll('.sw').forEach(function (b) {
+                    b.classList.toggle('active', (b.dataset.c || '').toLowerCase() === c);
+                });
+            }
+            box.querySelectorAll('.sw').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    document.getElementById('color-picker').value = b.dataset.c;
+                    window.__setVal && window.__setVal('val-color', b.dataset.c);
+                    window.updateTextConfig();
+                    sync();
+                });
+            });
+            document.getElementById('color-picker').addEventListener('input', sync);
+            sync();
+        })();
+        function applyTextConfig(k,l1,l2,s,c) { const st=FONT_STYLES[k]||FONT_STYLES['style1']; const t1=document.getElementById('display-line1'), t2=document.getElementById('display-line2'), ct=document.getElementById('title-container'); ct.style.fontFamily=st.font; t1.innerText=l1; t2.innerText=l2; t1.style.letterSpacing=st.spacing; t2.style.letterSpacing=st.spacing; t1.style.textShadow=st.shadow; t2.style.textShadow=st.shadow; t1.style.textTransform=st.transform; t2.style.textTransform=st.transform; t1.style.color=c; t2.style.color=c; const fk=(window.IS_MOBILE)?0.34:0.48; t1.style.fontSize=(fk*s)+"px"; t2.style.fontSize=(fk*s)+"px"; }
+        
+        window.toggleMusicPlay=()=> { if(!bgmAudio.src) return alert("请先上传音乐"); if(isMusicPlaying){ bgmAudio.pause(); isMusicPlaying=false; } else { bgmAudio.play(); isMusicPlaying=true; } updatePlayBtnUI(isMusicPlaying); };
+        window.replayMusic=()=> { if(!bgmAudio.src) return; bgmAudio.currentTime=0; bgmAudio.play(); isMusicPlaying=true; updatePlayBtnUI(true); };
+        window.updateVolume=(v)=> { bgmAudio.volume=v/100; };
+        function updatePlayBtnUI(p) { document.getElementById('play-btn').innerText = p ? "⏸" : "⏯"; }
+
+        window.updateRotationSpeed=(v)=> { CONFIG.interaction.rotationSpeed = parseFloat(v); };
+        window.updateTreeSpin=(v)=> { CONFIG.interaction.treeSpin = parseFloat(v); };
+        
+        function refreshHint() {
+            const hint = document.getElementById('gesture-hint');
+            if (!hint) return;            const modeName = STATE.mode === 'TREE' ? '聚合（星系）· 先张开手掌散开' : (STATE.mode === 'SCATTER' ? '散开（星尘）· 可抓取照片' : '照片 · 再捏一次收回');
+            const tip = (typeof IS_MOBILE !== 'undefined' && IS_MOBILE) ? ' · 拖动旋转 / 双指缩放' : '';
+            const cam = (typeof camHint === 'function') ? camHint() : '';
+            const text = '状态: ' + modeName + tip + cam;
+            if (hint.innerText !== text) hint.innerText = text;
+        }
+
+        // 底部状态栏的临时提示（2 秒后恢复）
+        window.__flashHint = function (msg) {
+            const h = document.getElementById('gesture-hint');
+            if (!h) return;
+            h.innerText = '状态: ' + msg;
+            clearTimeout(window.__fhT);
+            window.__fhT = setTimeout(refreshHint, 2000);
+        };
+
+        window.setMode = function(mode) {
+            const prev = STATE.mode;
+            STATE.mode = mode;
+            STATE.focusTarget = null;
+            // 捏合聚焦 → 散开：来一次烟花式炸开
+            if (prev === 'FOCUS' && mode === 'SCATTER') window.__firework();
+            refreshHint();
+        }
+
+        // 烟花炸开：每颗粒子获得一个向外的初速度，先飞散、再被“空气”拖住，最后落回星尘
+        window.__firework = function () {
+            particleSystem.forEach(p => {
+                // 照片不参与爆炸：它应该原地缩回成小行星，而不是朝镜头飞过来
+                if (p.type === 'PHOTO') return;
+                const v = p.mesh.position.clone();
+                if (v.lengthSq() < 0.01) v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+                v.normalize();
+                v.x += (Math.random() - 0.5) * 0.6;
+                v.y += (Math.random() - 0.5) * 0.6;
+                v.z += (Math.random() - 0.5) * 0.6;
+                v.normalize();
+                const sp = 48 + Math.random() * 62;
+                p.fly = 1.35;
+                p.vx = v.x * sp; p.vy = v.y * sp; p.vz = v.z * sp;
+            });
+            FX_FLASH = 0.95;
+        };
+
+        // 键盘 X / 抓图按钮统一入口：聚合态先散开再抓，展示中则收回
+        window.smartGrab = function () {
+            if (STATE.mode === 'TREE') { setMode('SCATTER'); }
+            window.triggerPhotoGrab();
+        };
+
+        window.triggerPhotoGrab=()=> {
+            // 展示中再抓一次 = 收回，回到“散开”状态（照片缩回成小行星，不再飞向镜头）
+            if(STATE.mode==='FOCUS'){ setMode('SCATTER'); return; }
+
+            // 只有散开（星尘）状态才能抓照片
+            if(STATE.mode!=='SCATTER'){
+                window.__flashHint('先在星尘里才能抓照片：张开手掌（或按 Z）散开');
+                return;
+            }
+
+            const photos=particleSystem.filter(p=>p.type==='PHOTO');
+            if(!photos.length) return;
+
+            // 不再要求“必须靠近屏幕中心”：直接选画面里最靠中间的那张，屏幕外则选三维距离最近的
+            let best=null, bestScore=Infinity;
+            const camPos=new THREE.Vector3(); camera.getWorldPosition(camPos);
+            photos.forEach(p=>{
+                p.mesh.updateMatrixWorld();
+                const pos=new THREE.Vector3(); p.mesh.getWorldPosition(pos);
+                const sp=pos.project(camera);
+                let score;
+                if(sp.z<1){
+                    score=Math.hypot(sp.x,sp.y);          // 屏幕内：越靠中心越优先（0~1.41）
+                }else{
+                    score=2+pos.distanceTo(camPos)/100;   // 屏幕外：排到后面，按距离
+                }
+                if(score<bestScore){ bestScore=score; best=p; }
+            });
+            if(!best) return;
+
+            window.focusPhoto(best);
+        };
+
+        // 聚焦某一张照片（手势、点选共用）
+        window.focusPhoto = function (p) {
+            STATE.focusType = Math.floor(Math.random() * 4);
+            GH.focusT = performance.now();
+            setMode('FOCUS');
+            STATE.focusTarget = p.mesh;
+        };
+
+        // 鼠标 / 手指点一下照片就抓取（拖动超过 8px 视为旋转，不触发）
+        (function photoClick() {
+            const surface = document.getElementById('canvas-container');
+            if (!surface) return;
+            const rc = new THREE.Raycaster();
+            const ndc = new THREE.Vector2();
+            let sx = 0, sy = 0, st = 0, pid = null;
+
+            function pick(cx, cy) {
+                const targets = particleSystem.filter(p => p.type === 'PHOTO' && p.hit).map(p => p.hit);
+                if (!targets.length) return null;
+                ndc.set((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+                rc.setFromCamera(ndc, camera);
+                const hits = rc.intersectObjects(targets, false);
+                if (!hits.length) return null;
+                return particleSystem.find(p => p.hit === hits[0].object) || null;
+            }
+
+            surface.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); pid = e.pointerId; });
+            surface.addEventListener('pointerup', e => {
+                if (e.pointerId !== pid) return;
+                const moved = Math.hypot(e.clientX - sx, e.clientY - sy);
+                if (moved > 8 || performance.now() - st > 450) return;   // 拖动 / 长按不当作点击
+                const p = pick(e.clientX, e.clientY);
+                if (!p) return;
+                if (STATE.mode === 'FOCUS') { setMode('SCATTER'); }
+                else if (STATE.mode === 'SCATTER') { window.focusPhoto(p); }
+                else { window.__flashHint('先张开手掌散开，再点照片'); }
+            });
+        })();
+        
+        window.startRotate=(d)=> { if(d==='up')manualRotateState.x=-1; if(d==='down')manualRotateState.x=1; if(d==='left')manualRotateState.y=-1; if(d==='right')manualRotateState.y=1; };
+        window.stopRotate=()=> { manualRotateState={x:0,y:0}; };
+        window.resetRotation=()=> { STATE.rotation={x:0,y:0}; if(STATE.mode!=='TREE')setMode('TREE'); };
+
+        // ================= V17.6.5: UI + Keyboard =================
+window.setupEventsUI = function() {
+            window.addEventListener('resize', () => { 
+                camera.aspect = window.innerWidth/window.innerHeight; 
+                camera.updateProjectionMatrix(); 
+                renderer.setSize(window.innerWidth, window.innerHeight); 
+                composer.setSize(window.innerWidth, window.innerHeight); 
+            });
+            
+                    // ================= 批量上传（选择多张 / 拖拽照片到窗口都行） =================
+        window.__photoBusy = '';
+        window.__updatePhotoCount = function () {
+            const el = document.getElementById('photo-count');
+            if (!el) return;
+            const n = particleSystem.filter(p => p.type === 'PHOTO').length;
+            el.textContent = window.__photoBusy || ('已添加 ' + n + ' 张照片');
+        };
+
+        async function handlePhotoFiles(fileList, onDone) {
+            const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type || ''));
+            if (!files.length) return 0;
+            let done = 0;
+            for (const f of files) {
+                try {
+                    const dataUrl = await compressImage(f);
+                    const id = savePhotoToDB(dataUrl);
+                    createPhotoTexture(dataUrl, id);
+                } catch (err) {
+                    console.warn('photo compress failed, fallback to raw', err);
+                    await new Promise(res => {
+                        const reader = new FileReader();
+                        reader.onload = ev => {
+                            const base64 = ev.target.result;
+                            const id = savePhotoToDB(base64);
+                            createPhotoTexture(base64, id);
+                            res();
+                        };
+                        reader.onerror = res;
+                        reader.readAsDataURL(f);
+                    });
+                }
+                done++;
+                window.__photoBusy = '正在添加 ' + done + '/' + files.length + '…';
+                window.__updatePhotoCount();
+            }
+            window.__photoBusy = '';
+            window.__updatePhotoCount();
+            if (typeof onDone === 'function') onDone(done);
+            return done;
+        }
+
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files && files.length) handlePhotoFiles(files);
+            e.target.value = '';   // 允许重复选同一批
+        });
+
+        // 拖拽照片到窗口直接添加
+        (function bindPhotoDrop() {
+            let depth = 0;
+            const over = e => { e.preventDefault(); depth++; document.body.classList.add('drop-active'); };
+            const leave = e => { e.preventDefault(); if (--depth <= 0) { depth = 0; document.body.classList.remove('drop-active'); } };
+            const drop = e => {
+                e.preventDefault(); depth = 0; document.body.classList.remove('drop-active');
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length) handlePhotoFiles(dt.files);
+            };
+            window.addEventListener('dragover', over);
+            window.addEventListener('dragenter', over);
+            window.addEventListener('dragleave', leave);
+            window.addEventListener('drop', drop);
+        })();
+            document.getElementById('music-input').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    saveMusicToDB(file);
+                    bgmAudio.src = URL.createObjectURL(file);
+                    bgmAudio.play().then(() => { isMusicPlaying = true; updatePlayBtnUI(true); }).catch(console.error);
+                }
+            });
+
+            // --- Keyboard Controls ---
+window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+                const k = e.key.toLowerCase();
+                const code = e.code;
+
+                if (k === 'h') window.toggleUI();
+
+                if (code === 'Space') { e.preventDefault(); setMode('TREE'); }
+                if (k === 'z') setMode('SCATTER');
+                if (k === 'x') window.smartGrab();
+
+                if (code === 'ArrowUp') manualRotateState.x = -1;
+                if (code === 'ArrowDown') manualRotateState.x = 1;
+                if (code === 'ArrowLeft') manualRotateState.y = -1;
+                if (code === 'ArrowRight') manualRotateState.y = 1;
+            });
+
+            window.addEventListener('keyup', (e) => {
+                const code = e.code;
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+                    manualRotateState = { x: 0, y: 0 };
+                }
+            });
+        }
+
+        function initThree() { const c=document.getElementById('canvas-container'); scene=new THREE.Scene(); scene.background=new THREE.Color(CONFIG.colors.bg); scene.fog=new THREE.FogExp2(CONFIG.colors.bg,0.009); camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,0.1,1000); camera.position.set(0,2,CONFIG.camera.z); renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,alpha:false,powerPreference:"high-performance"}); renderer.setSize(window.innerWidth,window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio,IS_MOBILE?1.6:2)); renderer.toneMapping=THREE.ReinhardToneMapping; renderer.toneMappingExposure=1.85; c.appendChild(renderer.domElement); mainGroup=new THREE.Group(); scene.add(mainGroup); }
+        function setupEnvironment() { const p=new THREE.PMREMGenerator(renderer); scene.environment=p.fromScene(new RoomEnvironment(),0.04).texture; }
+        function setupLights() { scene.add(new THREE.AmbientLight(0xffffff,0.6)); const i=new THREE.PointLight(0xffaa00,2,20); i.position.set(0,5,0); mainGroup.add(i); const s1=new THREE.SpotLight(0xffcc66,1200); s1.position.set(30,40,40); s1.angle=0.5; s1.penumbra=0.5; scene.add(s1); const s2=new THREE.SpotLight(0x6688ff,600); s2.position.set(-30,20,-30); scene.add(s2); const f=new THREE.DirectionalLight(0xffeebb,0.8); f.position.set(0,0,50); scene.add(f); }
+        function setupPostProcessing() { const r=new RenderPass(scene,camera); const b=new UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),1.5,0.4,0.85); b.threshold=0.86; b.strength=IS_MOBILE?0.26:0.34; b.radius=IS_MOBILE?0.32:0.4; composer=new EffectComposer(renderer); composer.addPass(r); composer.addPass(b); }
+        function createTextures() { const c=document.createElement('canvas'); c.width=128; c.height=128; const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,128,128); x.fillStyle='#880000'; x.beginPath(); for(let i=-128;i<256;i+=32){x.moveTo(i,0);x.lineTo(i+32,128);x.lineTo(i+16,128);x.lineTo(i-16,0);} x.fill(); caneTexture=new THREE.CanvasTexture(c); caneTexture.wrapS=caneTexture.wrapT=THREE.RepeatWrapping; caneTexture.repeat.set(3,3); }
+
+        window.updateSnowSettings=()=> { CONFIG.snow.sizeBase=parseFloat(document.getElementById('slider-snow-size').value); CONFIG.snow.count=parseInt(document.getElementById('slider-snow-count').value); createSnow(); };
+        window.updateSnowSpeed=(v)=> { CONFIG.snow.speed=parseFloat(v); };
+        function createSnow() {
+            if(starField){scene.remove(starField); starField.geometry.dispose(); starField.material.dispose(); starField=null;}
+            if(CONFIG.snow.count<=0)return;
+            const N=CONFIG.snow.count, pos=new Float32Array(N*3), col=new Float32Array(N*3), siz=new Float32Array(N), pha=new Float32Array(N);
+            const c=new THREE.Color();
+            for(let i=0;i<N;i++){
+                const r=CONFIG.snow.range*(0.5+0.85*Math.pow(Math.random(),0.55));
+                const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1);
+                pos[i*3]=r*Math.sin(ph)*Math.cos(th);
+                pos[i*3+1]=r*Math.cos(ph)*0.8;
+                pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+                const k=Math.random();
+                if(k<0.14) c.setHSL(0.09,0.62,0.82);          // 少数暖星
+                else if(k<0.5) c.setHSL(0.60,0.30,0.88);      // 蓝白
+                else c.setHSL(0.58,0.12,0.94);                // 近白
+                col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+                siz[i]=(0.7+Math.pow(Math.random(),3.2)*4.2)*CONFIG.snow.sizeBase*8;
+                pha[i]=Math.random()*6.2832;
+            }
+            const g=new THREE.BufferGeometry();
+            g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+            g.setAttribute('aColor',new THREE.BufferAttribute(col,3));
+            g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+            g.setAttribute('aPhase',new THREE.BufferAttribute(pha,1));
+            const m=new THREE.ShaderMaterial({
+                uniforms:{uTime:{value:0},uSpeed:{value:CONFIG.snow.speed},uPixel:{value:Math.min(2,window.devicePixelRatio||1)}},
+                vertexShader:[
+                    'attribute float aSize; attribute float aPhase; attribute vec3 aColor;',
+                    'uniform float uTime; uniform float uSpeed; uniform float uPixel;',
+                    'varying vec3 vColor; varying float vTw;',
+                    'void main(){',
+                    '  vec4 mv=modelViewMatrix*vec4(position,1.0);',
+                    '  float tw=0.55+0.45*sin(uTime*(0.7+uSpeed*0.22)+aPhase*7.0);',
+                    '  vTw=tw; vColor=aColor;',
+                    '  gl_PointSize=min(26.0, aSize*uPixel*(300.0/-mv.z)*(0.55+0.65*tw));',
+                    '  gl_Position=projectionMatrix*mv;',
+                    '}'
+                ].join('\n'),
+                fragmentShader:[
+                    'varying vec3 vColor; varying float vTw;',
+                    'void main(){',
+                    '  vec2 d=gl_PointCoord-vec2(0.5);',
+                    '  float r=length(d);',
+                    '  if(r>0.5) discard;',
+                    '  float core=smoothstep(0.5,0.0,r);',
+                    '  float glow=pow(core,2.4);',
+                    '  gl_FragColor=vec4(vColor*(0.55+1.05*vTw),glow);',
+                    '}'
+                ].join('\n'),
+                transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+            });
+            starField=new THREE.Points(g,m);
+            starField.frustumCulled=false;
+            scene.add(starField);
+        }
+
+        class Particle {
+            constructor(m,t,d=false){this.mesh=m;this.type=t;this.isDust=d;this.posTree=new THREE.Vector3();this.posScatter=new THREE.Vector3();this.baseScale=m.scale.x;this.photoId=null;const s=(t==='PHOTO')?0.3:2.0;this.spinSpeed=new THREE.Vector3((Math.random()-0.5)*s,(Math.random()-0.5)*s,(Math.random()-0.5)*s);this.fly=0;this.vx=0;this.vy=0;this.vz=0;this.calcPos();}
+            calcPos(){
+                // 星系：核球（三维高斯）+ 两条对数螺旋臂的薄盘
+                const G=CONFIG.galaxy, R=G.radius;
+                let x,y,z;
+                if(Math.random()<G.bulge){
+                    const br=Math.pow(Math.random(),1.7)*R*0.26;
+                    const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1);
+                    x=br*Math.sin(ph)*Math.cos(th); y=br*Math.cos(ph)*0.72; z=br*Math.sin(ph)*Math.sin(th);
+                }else if(Math.random()<0.30){
+                    // 臂间弥散星：让盘面不至于空成一圈
+                    const rr=Math.sqrt(Math.random())*R;
+                    const th=Math.random()*Math.PI*2;
+                    x=Math.cos(th)*rr; z=Math.sin(th)*rr;
+                    y=(Math.random()-0.5)*G.thickness*1.5;
+                }else{
+                    const arm=Math.floor(Math.random()*G.arms);
+                    const rr=1.2+Math.pow(Math.random(),0.58)*(R-1.2);
+                    const spread=0.18+0.42*Math.exp(-rr/(R*0.7));
+                    const theta=arm*(Math.PI*2/G.arms)+Math.log(rr/1.2)*G.tightness+(Math.random()-0.5)*spread*3.4;
+                    const jr=rr*(1+(Math.random()-0.5)*0.09);
+                    x=Math.cos(theta)*jr; z=Math.sin(theta)*jr;
+                    const h=G.thickness*(0.3+0.7*Math.min(1,rr/R));
+                    // 盘面不是一片死平的：厚度越靠内越大，再加一点翘曲(warp)，看起来更像立体的盘
+                    y=(Math.random()-0.5)*h*1.55 + Math.sin(theta*2.0)*0.22*(rr/R)*h;
+                }
+                this.posTree.set(x,y,z);
+                // 照片球体不要压在星系核上，推到盘中外侧
+                if(this.type==='PHOTO'){
+                    const rr2=Math.sqrt(x*x+z*z)||1;
+                    if(rr2<6.2){const k=6.2/rr2;this.posTree.x*=k;this.posTree.z*=k;}
+                    this.posTree.y*=0.45;
+                }
+                // 散开态：大范围球壳，为烟花式炸开留空间
+                // 星尘密度会带一点点星云的疏密：尘多 → 云略收紧（更密），尘少 → 云略铺开
+                const dustN = CONFIG.particles.dustCount || 2500;
+                const df = Math.max(0.88, Math.min(1.12, 1 + (2500 - dustN) / 2500 * 0.12));
+                let rs = (this.isDust ? (12 + Math.random() * 26) : (8 + Math.random() * 19)) * df;
+                const th2=Math.random()*Math.PI*2,ph2=Math.acos(2*Math.random()-1);
+                this.posScatter.set(rs*Math.sin(ph2)*Math.cos(th2),rs*Math.sin(ph2)*Math.sin(th2),rs*Math.cos(ph2));
+            }
+            update(dt,mode,ft){
+                // 烟花：炸开后先按速度自由飞，再被气流拖住，然后归位到星尘
+                if(this.fly>0){
+                    this.fly-=dt;
+                    this.mesh.position.x+=this.vx*dt; this.mesh.position.y+=this.vy*dt; this.mesh.position.z+=this.vz*dt;
+                    const damp=Math.pow(0.10,dt);
+                    this.vx*=damp; this.vy*=damp; this.vz*=damp;
+                    this.mesh.rotation.x+=this.spinSpeed.x*dt*6; this.mesh.rotation.y+=this.spinSpeed.y*dt*6;
+                    return;
+                }
+                let tg=this.posTree; if(mode==='SCATTER')tg=this.posScatter; else if(mode==='FOCUS'){if(this.mesh===ft){
+                    // 固定在镜头前方 D 处（不随星系旋转/倾角变化），保证每次抓取大小一致
+                    const dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+                    const right=new THREE.Vector3().crossVectors(dir,camera.up).normalize();
+                    const up=new THREE.Vector3().crossVectors(right,dir).normalize();
+                    const D=(STATE.focusType===2)?23:(STATE.focusType===1?25:26);
+                    this._D=D;
+                    // 偏移按卡片变大后的比例收小，避免横图被推出画面
+                    const ox=(STATE.focusType===1)?-0.9:(STATE.focusType===2?0.9:0);
+                    const oy=(STATE.focusType===3)?-0.5:0.15;
+                    tg=camera.position.clone().addScaledVector(dir,D).addScaledVector(right,ox).addScaledVector(up,oy)
+                        .applyMatrix4(new THREE.Matrix4().copy(mainGroup.matrixWorld).invert());
+                }else tg=this.posScatter;}
+                const ls=(mode==='FOCUS'&&this.mesh===ft)?8.0:4.0; this.mesh.position.lerp(tg,ls*dt);
+                if(mode==='SCATTER'){this.mesh.rotation.x+=this.spinSpeed.x*dt;this.mesh.rotation.y+=this.spinSpeed.y*dt;this.mesh.rotation.z+=this.spinSpeed.z*dt;}else if(mode==='TREE'){this.mesh.rotation.x=THREE.MathUtils.lerp(this.mesh.rotation.x,0,dt);this.mesh.rotation.z=THREE.MathUtils.lerp(this.mesh.rotation.z,0,dt);this.mesh.rotation.y+=0.5*dt;}
+                if(mode==='FOCUS'&&this.mesh===ft){this.mesh.lookAt(camera.position);if(STATE.focusType===1)this.mesh.rotateZ(0.38);if(STATE.focusType===2)this.mesh.rotateZ(-0.15);if(STATE.focusType===3)this.mesh.rotateX(-0.4);}
+                let s=this.baseScale;
+                if(this.isDust){this.mesh.visible=(mode!=='TREE');s=this.baseScale*(0.8+0.4*Math.sin(clock.elapsedTime*4+this.mesh.id));if(mode==='TREE')s=0;}
+                else if(this.type==='PHOTO'){s=(mode==='SCATTER')?1.15:1;}
+                else if(mode==='FOCUS'){s=(this.mesh===ft)?1:this.baseScale*0.8;}
+                this.mesh.scale.lerp(new THREE.Vector3(s,s,s),6*dt);
+                if(this.type==='PHOTO'&&this.cardGroup)this.updatePhotoCard(dt,mode,ft);
+            }
+            // 球体 ↔ 照片卡片的展开/收拢
+            updatePhotoCard(dt,mode,ft){
+                const focused=(mode==='FOCUS'&&this.mesh===ft);
+                const k=1-Math.pow(0.02,dt);            // 展开速度（约 0.6s）
+                this.expand+=( (focused?1:0)-this.expand )*k;
+                if(this.expand<0.002&&!focused)this.expand=0;
+                const e=1-Math.pow(1-this.expand,3);    // easeOutCubic
+                // 行星本体（球 / 光晕 / 边缘 / 两圈环）随展开一起缩小淡出，展开完直接隐藏
+                const bodyScale = Math.max(0.001, 1 - 0.9 * e);
+                const bodyShow = e < 0.85;
+                const bodyParts = [
+                    [this.ball, 1], [this.halo, 0.18], [this.rim, 0.22],
+                    [this.ring, 0.42], [this.ring2, 0.35]
+                ];
+                for (let i = 0; i < bodyParts.length; i++) {
+                    const o = bodyParts[i][0];
+                    if (!o) continue;
+                    o.visible = bodyShow;
+                    o.scale.setScalar(bodyScale);
+                    if (o.material && o.material.transparent) o.material.opacity = bodyParts[i][1] * (1 - e);
+                }
+                const vis=e>0.01;
+                this.cardGroup.visible=vis;
+                if(vis){
+                    // 卡片高度 = 屏幕高度的 1/6（按镜头 FOV 反算世界尺寸，随窗口自适应）
+                    const tanH=Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
+                    const D=(this._D||25);
+                    let hWorld=(2*D*tanH)/3;                       // 卡片高度 = 屏幕高度的 1/3
+                    const maxW=(2*D*tanH)*camera.aspect*0.86;      // 手机竖屏别让横图超出画面
+                    if(hWorld*this.aspect>maxW) hWorld=maxW/this.aspect;
+                    this.cardGroup.scale.setScalar(hWorld*(0.06+0.94*e));
+                    this.cardGroup.position.z=Math.sin(clock.elapsedTime*1.6)*0.02*e;
+                }
+            }
+        }
+
+        function createParticles() {
+            const sg=new THREE.SphereGeometry(0.5,16,16); const bg=new THREE.BoxGeometry(0.5,0.5,0.5);
+            // 星系配色：暖核 + 多层蓝 + 淡紫/青/粉/金，整体亮度压一档，避免挤在一起发白
+            const mk=(c,e,i,r)=>new THREE.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:i,metalness:0,roughness:r});
+            const PALETTE=[
+                {m:mk(0xffe6bf,0xffbc66,0.34,0.45), w:0.16, s:[0.10,0.30]}, // 暖白（核球）
+                {m:mk(0xd6e5ff,0x9db8ff,0.26,0.60), w:0.14, s:[0.045,0.15]}, // 近白细砂
+                {m:mk(0x9dbeff,0x6d94ff,0.26,0.60), w:0.12, s:[0.045,0.15]}, // 冷蓝
+                {m:mk(0x5f86ff,0x3050e8,0.26,0.60), w:0.10, s:[0.04,0.13]},  // 深蓝
+                {m:mk(0x6fdcff,0x12aaff,0.28,0.62), w:0.10, s:[0.04,0.13]},  // 翠青
+                {m:mk(0xb992ff,0x7a3dff,0.28,0.65), w:0.10, s:[0.04,0.12]},  // 紫
+                {m:mk(0xff7fb2,0xff2a7a,0.34,0.50), w:0.10, s:[0.05,0.15]},  // 洋红（电离氢区）
+                {m:mk(0xff8450,0xff3d0a,0.34,0.50), w:0.07, s:[0.05,0.15]},  // 橙红
+                {m:mk(0xffc266,0xff8c0a,0.34,0.50), w:0.06, s:[0.05,0.16]},  // 金
+                {m:mk(0xffd4e6,0xff9ec2,0.28,0.50), w:0.05, s:[0.05,0.14]}   // 玫瑰白
+            ];
+            const pick=()=>{
+                let r=Math.random(), acc=0;
+                for(const p of PALETTE){ acc+=p.w; if(r<=acc) return p; }
+                return PALETTE[0];
+            };
+            for(let i=0;i<CONFIG.particles.count;i++){
+                const p=pick();
+                const m=new THREE.Mesh(i%11===0?bg:sg,p.m);
+                const s=p.s[0]+Math.random()*(p.s[1]-p.s[0]);
+                m.scale.set(s,s,s);m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+                mainGroup.add(m);particleSystem.push(new Particle(m,'STAR',false));
+            }
+            // 核球中心的一团柔光
+            const cc=document.createElement('canvas');cc.width=cc.height=256;const cx=cc.getContext('2d');
+            const gr=cx.createRadialGradient(128,128,0,128,128,128);
+            gr.addColorStop(0,'rgba(255,252,240,1)');gr.addColorStop(0.16,'rgba(255,236,196,0.55)');
+            gr.addColorStop(0.45,'rgba(255,214,160,0.10)');gr.addColorStop(1,'rgba(255,190,130,0)');
+            cx.fillStyle=gr;cx.fillRect(0,0,256,256);
+            const core=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cc),transparent:true,opacity:0.34,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+            core.scale.set(7,7,1);core.position.set(0,0,0);mainGroup.add(core);galaxyCore=core;
+            // 盘面薄雾：躺在盘平面里的加色光晕，让散点连成连续的盘
+            const dc=document.createElement('canvas');dc.width=dc.height=512;const dx2=dc.getContext('2d');
+            const dg=dx2.createRadialGradient(256,256,0,256,256,256);
+            dg.addColorStop(0,'rgba(228,240,255,0.50)');dg.addColorStop(0.2,'rgba(180,208,255,0.21)');
+            dg.addColorStop(0.55,'rgba(140,180,255,0.07)');dg.addColorStop(1,'rgba(120,160,255,0)');
+            dx2.fillStyle=dg;dx2.fillRect(0,0,512,512);
+            const halo=new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.galaxy.radius*2.15,CONFIG.galaxy.radius*2.15),
+                new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(dc),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:1.0}));
+            halo.rotation.x=-Math.PI/2;halo.position.y=0;mainGroup.add(halo);galaxyHalo=halo;
+            mainGroup.add(photoMeshGroup);
+        }
+        function createDust(){const g=new THREE.TetrahedronGeometry(0.08,0);const m=new THREE.MeshBasicMaterial({color:0xffeebb,transparent:true,opacity:0.8});for(let i=0;i<CONFIG.particles.dustCount;i++){const ms=new THREE.Mesh(g,m);ms.scale.setScalar(0.5+Math.random());mainGroup.add(ms);particleSystem.push(new Particle(ms,'DUST',true));}}
+
+        /* ---------- 远景：屏幕边缘的小星系（纯贴图，省性能） ---------- */
+        function makeGalaxyTexture(){
+            const S=256,c=document.createElement('canvas');c.width=c.height=S;
+            const x=c.getContext('2d');
+            x.translate(S/2,S/2);
+            let g=x.createRadialGradient(0,0,0,0,0,S*0.20);
+            g.addColorStop(0,'rgba(255,244,220,0.95)');
+            g.addColorStop(0.4,'rgba(255,214,160,0.42)');
+            g.addColorStop(1,'rgba(255,180,120,0)');
+            x.fillStyle=g;x.beginPath();x.arc(0,0,S*0.20,0,6.2832);x.fill();
+
+            x.save();x.scale(1,0.44);
+            g=x.createRadialGradient(0,0,0,0,0,S*0.48);
+            g.addColorStop(0,'rgba(208,230,255,0.5)');
+            g.addColorStop(0.45,'rgba(150,190,255,0.2)');
+            g.addColorStop(1,'rgba(120,160,255,0)');
+            x.fillStyle=g;x.beginPath();x.arc(0,0,S*0.48,0,6.2832);x.fill();
+
+            for(let a=0;a<2;a++){
+                x.beginPath();
+                for(let i=0;i<=70;i++){
+                    const t=i/70, r=S*0.05+t*S*0.43, ang=a*Math.PI+t*2.9;
+                    const px=Math.cos(ang)*r, py=Math.sin(ang)*r;
+                    i?x.lineTo(px,py):x.moveTo(px,py);
+                }
+                x.strokeStyle='rgba(180,212,255,0.32)';x.lineWidth=S*0.045;x.lineCap='round';x.stroke();
+            }
+            x.restore();
+
+            const tex=new THREE.CanvasTexture(c);
+            tex.colorSpace=THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createDeepField(){
+            if(window.__deepField) return;
+            window.__deepField=true;
+            const tex=makeGalaxyTexture();
+            const dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+            const right=new THREE.Vector3().crossVectors(dir,camera.up).normalize();
+            const up=new THREE.Vector3().crossVectors(right,dir).normalize();
+            const fovH=Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
+            // 沿画面边缘摆放（u,v 为画面坐标，±1 是边缘）
+            const spots=[[-0.88,0.60],[0.92,0.52],[-0.94,-0.46],[0.86,-0.64],[0.06,0.95],[-0.10,-0.97],[0.55,0.88]];
+            spots.forEach(sp=>{
+                const D=110+Math.random()*60;
+                const halfH=D*fovH, halfW=halfH*camera.aspect;
+                const pos=camera.position.clone()
+                    .addScaledVector(dir,D)
+                    .addScaledVector(right,sp[0]*halfW*0.86)
+                    .addScaledVector(up,sp[1]*halfH*0.86);
+                const m=new THREE.SpriteMaterial({
+                    map:tex,transparent:true,depthWrite:false,depthTest:false,
+                    blending:THREE.AdditiveBlending,
+                    opacity:0.30+Math.random()*0.28,
+                    rotation:Math.random()*6.2832,
+                    color:new THREE.Color().setHSL(0.58+Math.random()*0.07,0.55,0.9)
+                });
+                const s=new THREE.Sprite(m);
+                s.position.copy(pos);
+                const size=5.5+Math.random()*7;
+                s.scale.set(size,size*(0.45+Math.random()*0.5),1);
+                scene.add(s);
+            });
+        }
+
+        function createDefaultPhotos(){const c=document.createElement('canvas');c.width=768;c.height=512;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1b2a52');g.addColorStop(0.42,'#c96a3a');g.addColorStop(0.62,'#f2b154');g.addColorStop(1,'#20324f');x.fillStyle=g;x.fillRect(0,0,768,512);const sun=x.createRadialGradient(470,240,0,470,240,120);sun.addColorStop(0,'rgba(255,244,200,1)');sun.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=sun;x.beginPath();x.arc(470,240,120,0,6.2832);x.fill();x.fillStyle='rgba(10,14,26,0.75)';x.fillRect(0,360,768,152);x.font='500 44px Georgia';x.fillStyle='rgba(255,238,200,0.92)';x.textAlign='center';x.fillText("GALAXY EARTH",384,300);createPhotoTexture(c.toDataURL(),'default');}
+        // 上传前压缩：解码 → 最长边缩到 1024 → JPEG 0.86（体积通常降到原来的 1/10 左右）
+        function compressImage(file, maxSide, quality) {
+            maxSide = maxSide || 1024; quality = quality || 0.86;
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.decoding = 'async';
+                img.onload = () => {
+                    try {
+                        const ow = img.naturalWidth || img.width || 1;
+                        const oh = img.naturalHeight || img.height || 1;
+                        const k = Math.min(1, maxSide / Math.max(ow, oh));
+                        const w = Math.max(2, Math.round(ow * k));
+                        const h = Math.max(2, Math.round(oh * k));
+                        const cv = document.createElement('canvas');
+                        cv.width = w; cv.height = h;
+                        const cx = cv.getContext('2d', { colorSpace: 'srgb', alpha: false });
+                        cx.imageSmoothingEnabled = true;
+                        cx.imageSmoothingQuality = 'high';
+                        cx.fillStyle = '#000'; cx.fillRect(0, 0, w, h);
+                        cx.drawImage(img, 0, 0, w, h);
+                        resolve(cv.toDataURL('image/jpeg', quality));
+                    } catch (e) { reject(e); }
+                    finally { URL.revokeObjectURL(url); }
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+                img.src = url;
+            });
+        }
+        function createPhotoTexture(b,id){
+            const img=new Image();
+            img.decoding='async';
+            img.onload=()=>{
+                try{
+                    // 统一在 sRGB 画布里重采样：把 P3 / 带 ICC 的图、超大图、非 RGB 的图都规整成 sRGB 像素，
+                    // 再交给 WebGL，避免不同来源图片出现偏色 / 过饱和 / 发灰。
+                    const MAX=1024;
+                    const ow=img.naturalWidth||img.width||1, oh=img.naturalHeight||img.height||1;
+                    const k=Math.min(1, MAX/Math.max(ow,oh));
+                    const w=Math.max(2,Math.round(ow*k)), h=Math.max(2,Math.round(oh*k));
+                    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+                    const cx=cv.getContext('2d',{colorSpace:'srgb',alpha:false,imageSmoothingQuality:'high'});
+                    cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high';
+                    cx.fillStyle='#000'; cx.fillRect(0,0,w,h);
+                    cx.drawImage(img,0,0,w,h);
+                    const t=new THREE.CanvasTexture(cv);
+                    t.colorSpace=THREE.SRGBColorSpace;
+                    t.magFilter=THREE.LinearFilter;
+                    t.minFilter=THREE.LinearMipmapLinearFilter;
+                    t.generateMipmaps=true;
+                    t.anisotropy=Math.min(8, renderer&&renderer.capabilities?renderer.capabilities.getMaxAnisotropy():1);
+                    t.needsUpdate=true;
+                    addPhotoToScene(t,id,{width:w,height:h});
+                }catch(e){
+                    console.warn('photo bake failed, fallback to raw texture',e);
+                    const t=new THREE.Texture(img); t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; addPhotoToScene(t,id,img);
+                }
+            };
+            img.onerror=()=>console.warn('photo decode failed',id);
+            img.src=b;
+        }
+        function addPhotoToScene(t,id,imgObj){
+            // 平时：一颗小星体（照片包在球面上）
+            // 抓取（FOCUS）：球体收掉，照片从中展开成一张有边框的实体卡片
+            // 卡片按「单位高度」建模（高=1），真实大小由 updatePhotoCard 按屏幕比例缩放
+            const R=0.37;
+            const aspect=Math.min(1.7,Math.max(0.62,(imgObj&&imgObj.width&&imgObj.height)?(imgObj.width/imgObj.height):1));
+            const g=new THREE.Group();
+
+            const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,24),
+                new THREE.MeshBasicMaterial({map:t,toneMapped:false}));
+            ball.material.color.setRGB(0.62,0.62,0.62);   // 压暗一点，别在星系里亮成一颗灯
+            g.add(ball);
+
+            // 每颗照片星球一个随机色相：大气 + 撞色双环 + 彩色边缘，让它们在星系里各有个性
+            const HUE=[0.55,0.60,0.68,0.75,0.85,0.93,0.09,0.13,0.45];
+            const hue=HUE[Math.floor(Math.random()*HUE.length)];
+            const haloColor=new THREE.Color().setHSL(hue,0.78,0.62);
+            const ringColor=new THREE.Color().setHSL((hue+0.42)%1,0.88,0.66);
+            const halo=new THREE.Mesh(new THREE.SphereGeometry(R*1.38,24,16),
+                new THREE.MeshBasicMaterial({color:haloColor,transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false}));
+            g.add(halo);
+            const rim=new THREE.Mesh(new THREE.SphereGeometry(R*1.08,24,16),
+                new THREE.MeshBasicMaterial({color:ringColor,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false}));
+            g.add(rim);
+
+            // 一圈细环：让这颗小行星在星系里一眼能认出来
+            const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.55,R*0.045,8,64),
+                new THREE.MeshBasicMaterial({color:ringColor,transparent:true,opacity:0.62,blending:THREE.AdditiveBlending,depthWrite:false}));
+            ring.rotation.x=Math.PI*0.42;
+            ring.rotation.z=0.32;
+            g.add(ring);
+            const ring2=new THREE.Mesh(new THREE.TorusGeometry(R*1.95,R*0.028,8,64),
+                new THREE.MeshBasicMaterial({color:haloColor,transparent:true,opacity:0.35,blending:THREE.AdditiveBlending,depthWrite:false}));
+            ring2.rotation.x=Math.PI*0.5;
+            ring2.rotation.z=-0.22;
+            g.add(ring2);
+
+            // 不可见的放大拾取球：鼠标点一下照片就能抓（不用精确点到那颗小行星）
+            const hit=new THREE.Mesh(new THREE.SphereGeometry(R*4.6,12,8),
+                new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+            g.add(hit);
+
+            const cardGroup=new THREE.Group();
+
+            // 圆角遮罩：ratio = 宽/高，r 为圆角半径（相对高度），soft 给底图做软边
+            const roundMask = (ratio, r, soft) => {
+                const H = 256, W = Math.max(16, Math.round(H * ratio));
+                const c = document.createElement('canvas'); c.width = W; c.height = H;
+                const g = c.getContext('2d');
+                const rad = H * (r || 0.09);
+                const inset = soft ? H * 0.02 : 0;
+                if (soft && 'filter' in g) g.filter = 'blur(' + Math.round(H * 0.045) + 'px)';
+                g.beginPath();
+                g.moveTo(rad + inset, inset);
+                g.arcTo(W - inset, inset, W - inset, H - inset, rad);
+                g.arcTo(W - inset, H - inset, inset, H - inset, rad);
+                g.arcTo(inset, H - inset, inset, inset, rad);
+                g.arcTo(inset, inset, W - inset, inset, rad);
+                g.closePath();
+                g.fillStyle = '#fff'; g.fill();
+                if (soft && 'filter' in g) g.filter = 'none';
+                return new THREE.CanvasTexture(c);
+            };
+
+            // ---- 底层：照片自身的模糊放大版 ----
+            const pad = 0.10;                        // 外圈比照片宽出的比例
+            const fw = aspect + pad * 2, fh = 1 + pad * 2;
+            const BW = 512, BH = Math.max(64, Math.round(BW * fh / fw));
+            const bc = document.createElement('canvas');
+            bc.width = BW; bc.height = BH;
+            const bx = bc.getContext('2d');
+            const srcC = t.image;
+            if (srcC) {
+                const sAsp = srcC.width / srcC.height, bAsp = BW / BH;
+                let dw, dh;
+                if (sAsp > bAsp) { dh = BH * 1.25; dw = dh * sAsp; }
+                else { dw = BW * 1.25; dh = dw / sAsp; }
+                if ('filter' in bx) bx.filter = 'blur(' + Math.round(BH * 0.07) + 'px)';
+                bx.drawImage(srcC, (BW - dw) / 2, (BH - dh) / 2, dw, dh);
+                bx.filter = 'none';
+            }
+            bx.fillStyle = 'rgba(6,9,18,0.20)';
+            bx.fillRect(0, 0, BW, BH);
+
+            // ---- 在底图上给照片挖一个“凹槽”：内阴影 + 一圈极淡的高光，接触处自然过渡 ----
+            const mx = (BW - BW * (aspect / fw)) / 2;      // 照片在底图里的左边界
+            const my = (BH - BH * (1 / fh)) / 2;
+            const pw = BW * (aspect / fw), ph = BH * (1 / fh);
+            const pr = ph * 0.095;                         // 照片圆角（像素）
+            const roundRectPath = (x, y, w, h, r) => {
+                bx.beginPath();
+                bx.moveTo(x + r, y);
+                bx.arcTo(x + w, y, x + w, y + h, r);
+                bx.arcTo(x + w, y + h, x, y + h, r);
+                bx.arcTo(x, y + h, x, y, r);
+                bx.arcTo(x, y, x + w, y, r);
+                bx.closePath();
+            };
+
+            // 内阴影：贴着照片边缘往里压一圈暗影
+            bx.save();
+            bx.shadowColor = 'rgba(0,0,0,0.62)';
+            bx.shadowBlur = Math.round(BH * 0.045);
+            bx.strokeStyle = 'rgba(0,0,0,0)';
+            bx.lineWidth = 1;
+            roundRectPath(mx, my, pw, ph, pr);
+            bx.stroke();
+            bx.restore();
+
+            // 极淡的接触高光：只有 1px，带轻微发光，模拟玻璃边缘的反光
+            bx.save();
+            bx.shadowColor = 'rgba(255,255,255,0.55)';
+            bx.shadowBlur = Math.round(BH * 0.018);
+            bx.strokeStyle = 'rgba(255,255,255,0.30)';
+            bx.lineWidth = Math.max(1, BH * 0.0035);
+            roundRectPath(mx, my, pw, ph, pr);
+            bx.stroke();
+            bx.restore();
+
+            const backTex = new THREE.CanvasTexture(bc);
+            backTex.colorSpace = THREE.SRGBColorSpace;
+
+            const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh),
+                new THREE.MeshBasicMaterial({
+                    map: backTex, alphaMap: roundMask(fw / fh, 0.135, true),
+                    transparent: true, depthWrite: false, toneMapped: false
+                }));
+            backMesh.position.z = -0.02;
+            cardGroup.add(backMesh);
+
+            // ---- 主体：清晰照片，圆角略大一点，和外圈过渡更顺 ----
+            const card = new THREE.Mesh(new THREE.PlaneGeometry(aspect, 1),
+                new THREE.MeshBasicMaterial({
+                    map: t, toneMapped: false,
+                    alphaMap: roundMask(aspect, 0.095, false),
+                    transparent: true, alphaTest: 0.02
+                }));
+            card.position.z = 0.01;
+            cardGroup.add(card);
+
+            cardGroup.visible=false;
+            cardGroup.scale.setScalar(0.06);
+            g.add(cardGroup);
+
+            photoMeshGroup.add(g);
+            const pt=new Particle(g,'PHOTO',false);
+            pt.photoId=id; pt.texture=t;
+            pt.ball=ball; pt.halo=halo; pt.rim=rim; pt.ring=ring; pt.ring2=ring2; pt.hit=hit; pt.cardGroup=cardGroup; pt.expand=0; pt.aspect=aspect;
+            particleSystem.push(pt);
+            window.__updatePhotoCount && window.__updatePhotoCount();
+        }
+        window.applyParticleSettings = () => {
+            // 保留照片粒子，其余全部重建（银河 / 星尘 / 星空）
+            const ph = particleSystem.filter(p => p.type === 'PHOTO');
+            const trash = [];
+            mainGroup.children.forEach(c => { if (c !== photoMeshGroup) trash.push(c); });
+            trash.forEach(c => mainGroup.remove(c));
+            particleSystem = [...ph];
+
+            const num = (id, d) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : d; };
+            CONFIG.particles.count = num('slider-tree', 3600);
+            CONFIG.particles.dustCount = num('slider-dust', 2500);
+            CONFIG.galaxy.radius = num('slider-galaxy-size', 15.84);
+            CONFIG.galaxy.thickness = num('slider-galaxy-thick', 0.86);
+            CONFIG.galaxy.tightness = num('slider-galaxy-tight', 2.6);
+            CONFIG.snow.sizeBase = num('slider-snow-size', 0.12);
+            CONFIG.snow.count = num('slider-snow-count', 1500);
+
+            createParticles();
+            createDust();
+            createSnow();
+        };
+
+        // ---------- 摄像头 / 手势：带可见状态与重试 ----------
+        let CAM_STATE = 'idle', camStream = null, camStarting = false;
+
+        function camHint() {
+            switch (CAM_STATE) {
+                case 'live': {
+                    if (window.__GH_MODEL === 'failed') return ' · 手势模型没下载下来（网络拦截），鼠标/键盘可用';
+                    const g = (window.__GH && window.__GH.name) || '';
+                    return STATE.hand.detected ? (' · 手势识别中' + (g ? '（' + g + '）' : '')) : ' · 等待手势（20-30cm）';
+                }
+                case 'requesting': return ' · 摄像头连接中…';
+                case 'denied': return ' · 摄像头权限被拒：点『重试』';
+                case 'busy': return ' · 摄像头被其他页面占用：关掉后用『重试』';
+                case 'no-device': return ' · 没找到摄像头';
+                case 'ended': return ' · 摄像头已断开：点『重试』';
+                case 'error': return ' · 摄像头异常：点『重试』';
+                default: return '';
+            }
+        }
+
+        function setCamState(state, detail) {
+            CAM_STATE = state;
+            window.CAM_STATE = state;
+            const dot = document.getElementById('cam-status');
+            if (dot) {
+                dot.classList.toggle('active', state === 'live');
+                const c = state === 'live' ? '#00ff00' : (state === 'requesting' ? '#ffcc00' : '#ff3333');
+                dot.style.background = c;
+                dot.style.boxShadow = '0 0 6px ' + c;
+            }
+            const names = { idle: '摄像头未启动', requesting: '摄像头连接中…', live: '摄像头已连接', denied: '权限被拒',
+                            busy: '被其他页面占用', 'no-device': '未找到摄像头', ended: '摄像头已断开', error: '摄像头异常' };
+            const msg = document.getElementById('cam-msg');
+            if (msg) msg.innerText = detail ? ((names[state] || state) + '：' + detail) : (names[state] || state);
+            const btn = document.getElementById('cam-retry');
+            if (btn) btn.classList.toggle('show', state !== 'live' && state !== 'requesting');
+            refreshHint();
+        }
+
+        async function startCamera() {
+            if (camStarting) return false;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setCamState('no-device'); return false; }
+            camStarting = true;
+            try {
+                if (camStream) { camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); camStream = null; }
+                setCamState('requesting');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+                    audio: false
+                });
+                camStream = stream;
+                videoElement = document.getElementById('webcam-video');
+                videoElement.srcObject = stream;
+                await videoElement.play().catch(() => {});
+                renderWebcamPreview();
+                const track = stream.getVideoTracks()[0];
+                if (track) track.addEventListener('ended', () => setCamState('ended'));
+                setCamState('live');
+                return true;
+            } catch (e) {
+                const n = (e && e.name) || '';
+                if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') {
+                    setCamState('denied', '在地址栏摄像头图标里允许');
+                } else if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') {
+                    setCamState('busy', '关掉其他占用摄像头的标签页');
+                    setTimeout(() => { if (CAM_STATE === 'busy') startCamera(); }, 4000);
+                } else if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') {
+                    setCamState('no-device');
+                } else {
+                    setCamState('error', n || String(e));
+                }
+                console.warn('camera unavailable', e);
+                return false;
+            } finally {
+                camStarting = false;
+            }
+        }
+
+        async function initMediaPipe() {
+            await startCamera();
+            try {
+                const v = await FilesetResolver.forVisionTasks("https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.3/files/wasm");
+                const opts = (delegate) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: delegate }, runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.35 });
+                try { handLandmarker = await HandLandmarker.createFromOptions(v, opts("GPU")); }
+                catch (errGPU) { console.warn('GPU delegate failed, retry CPU', errGPU); handLandmarker = await HandLandmarker.createFromOptions(v, opts("CPU")); }
+                window.__GH_MODEL = 'ok';
+                predictWebcam();
+            } catch (e) { window.__GH_MODEL = 'failed'; console.warn('hand model failed', e); }
+        }
+
+        (function bindCamRetry() {
+            const b = document.getElementById('cam-retry');
+            if (b) b.addEventListener('click', () => { if (handLandmarker) startCamera(); else initMediaPipe(); });
+        })();
+
+        window.addEventListener('pagehide', () => {
+            if (camStream) camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        });
+        function renderWebcamPreview(){const c=document.getElementById('webcam-canvas'),x=c.getContext('2d',{willReadFrequently:true});function d(){if(videoElement.readyState>=2)x.drawImage(videoElement,0,0,c.width,c.height);requestAnimationFrame(d)}d()}
+        let lvt=-1,lastDetect=0;async function predictWebcam(){if(videoElement&&handLandmarker&&videoElement.readyState>=2&&videoElement.currentTime!==lvt){const now=performance.now();if(now-lastDetect>=(IS_MOBILE?50:28)){lastDetect=now;lvt=videoElement.currentTime;try{const r=handLandmarker.detectForVideo(videoElement,now);processGestures(r);refreshHint();document.getElementById('cam-status').classList.toggle('active',r.landmarks.length>0);}catch(e){console.warn(e);}}}requestAnimationFrame(predictWebcam);}
+                /* ================= 手势识别（增强版 v2） =================
+           1) 判据全部改成「相对掌宽」的比例，不随手离镜头的远近变化
+           2) 四指逐根判伸展（指尖是否比第二指节更远离手腕），再组合成 张开 / 握拳 / 捏合
+           3) 形态切换需连续稳定 180ms，防抖；捏合抓拍只认「刚捏下去」那一下，1.2s 冷却
+           4) 掌心位置做指数平滑 + 死区，旋转不再抖
+           5) 当前识别到的手势写入 window.__GH.name，页面底部状态栏会显示
+        ========================================================== */
+        const GH = window.__GH = {
+            name: '', cand: null, candT: 0, px: 0, py: 0, hasPos: false,
+            lastGrab: 0, grabArmed: true, metric: null
+        };
+
+        function ghDist(lm, a, b) {
+            const dx = lm[a].x - lm[b].x, dy = lm[a].y - lm[b].y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // 全部指标除以掌宽（手腕 0 → 中指根 9），得到与距离无关的比例
+        function ghMetrics(lm) {
+            const s = Math.max(ghDist(lm, 0, 9), 1e-6);
+            const tips = [8, 12, 16, 20], pips = [6, 10, 14, 18];
+            let ext = 0;
+            for (let i = 0; i < 4; i++) {
+                if (ghDist(lm, tips[i], 0) > ghDist(lm, pips[i], 0) * 1.12) ext++;
+            }
+            // 掌心：手腕(0) 与 中指根(9) 的中点
+            const px = (lm[0].x + lm[9].x) / 2, py = (lm[0].y + lm[9].y) / 2;
+            const reach = Math.hypot(lm[4].x - px, lm[4].y - py) / s;
+            return {
+                size: s,
+                fingers: ext,
+                indexExt: ghDist(lm, 8, 0) > ghDist(lm, 6, 0) * 1.12,
+                pinch: ghDist(lm, 4, 8) / s,
+                thumbOut: ghDist(lm, 4, 5) / s,
+                // 捏合点离掌心多远：真捏合是手伸到身前捏，离掌远；握拳时拇指贴在掌边，离掌近
+                reach: reach
+            };
+        }
+
+        function ghClassify(m) {
+            // 捏合：食指伸直 + 指肚靠近（<0.5 掌宽）+ 捏合点离掌够远（>1.0 掌宽）
+            // 只判“两指靠近”会把握拳误判成捏合；只判“拇指张得开”又会让真捏合触发不了，
+            // 用“捏合点离掌心的距离”区分最稳：握拳时拇指贴在掌边，这个值只有 0.5 左右
+            if (m.indexExt && m.pinch < 0.33 && m.reach > 0.70) return 'PINCH';
+            if (m.fingers >= 3 && m.pinch > 0.9 && m.thumbOut > 0.55) return 'OPEN';
+            if (m.fingers <= 1 && m.pinch > 0.25) return 'FIST';
+            return 'NONE';
+        }
+
+        const GH_NAME = { OPEN: '张开手掌', FIST: '握拳', PINCH: '捏合', NONE: '' };
+
+        function processGestures(r) {
+            const now = performance.now();
+            const lms = (r && r.landmarks) || [];
+            if (!lms.length) {
+                // 偶尔漏检一两帧不清状态，避免旋转/捏合被打断
+                GH.lost = (GH.lost || 0) + 1;
+                if (GH.lost > 6) {
+                    STATE.hand.detected = false;
+                    GH.name = ''; GH.cand = null; GH.hasPos = false; GH.pinchSince = 0;
+                }
+                return;
+            }
+            GH.lost = 0;
+            STATE.hand.detected = true;
+            const lm = lms[0];
+
+            const rx = (lm[9].x - 0.5) * 2, ry = (lm[9].y - 0.5) * 2;
+            if (!GH.hasPos) { GH.px = rx; GH.py = ry; GH.hasPos = true; }
+            GH.px += (rx - GH.px) * 0.4;
+            GH.py += (ry - GH.py) * 0.4;
+            STATE.hand.x = Math.abs(GH.px) < 0.02 ? 0 : GH.px;
+            STATE.hand.y = Math.abs(GH.py) < 0.02 ? 0 : GH.py;
+
+            const m = ghMetrics(lm);
+            GH.metric = m;
+
+            // 手离得太远（掌宽太小）时比例判据不可靠，宁可不认
+            const g = m.size < 0.026 ? 'NONE' : ghClassify(m);
+            GH.name = GH_NAME[g] || '';
+
+            if (g === 'PINCH') {
+                // 捏合要“捏住”至少 90ms 才算数，避免手指擦过就触发
+                if (!GH.pinchSince) GH.pinchSince = now;
+                if (GH.grabArmed && now - GH.lastGrab > 800 && now - (GH.focusT || 0) > 900 && now - GH.pinchSince > 60) {
+                    GH.lastGrab = now; GH.grabArmed = false;
+                    if (STATE.mode === 'FOCUS') GH.focusT = 0;
+                    triggerPhotoGrab();
+                }
+            } else if (now - GH.lastGrab > 250) {
+                GH.pinchSince = 0;
+                GH.grabArmed = true;
+            }
+
+            // 照片展示中：捏合=收回成星系，握拳=收回成星系，张开手掌=烟花散开
+            // 刚抓取后的 0.9 秒不响应，避免手指一松照片就没了
+            if (STATE.mode === 'FOCUS') {
+                if (now - (GH.focusT || 0) > 900) {
+                    if (g === 'OPEN' || g === 'FIST') { GH.cand = null; setMode('SCATTER'); }
+                }
+                return;
+            }
+
+            let want = null;
+            if (g === 'OPEN') want = 'SCATTER';
+            else if (g === 'FIST') want = 'TREE';
+            if (want && want !== STATE.mode) {
+                if (GH.cand !== want) { GH.cand = want; GH.candT = now; }
+                else if (now - GH.candT >= 180) { setMode(want); GH.cand = null; }
+            } else {
+                GH.cand = null;
+            }
+        }
+
+
+        window.setupEvents=()=>{
+            window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);composer.setSize(window.innerWidth,window.innerHeight)});
+            /* 照片上传统一走 handlePhotoFiles（压缩+批量），此处不再重复绑定 */
+            document.getElementById('music-input').addEventListener('change',e=>{const f=e.target.files[0];if(f){saveMusicToDB(f);bgmAudio.src=URL.createObjectURL(f);bgmAudio.play().then(()=>{isMusicPlaying=true;updatePlayBtnUI(true)}).catch(console.error)}});
+            
+            // 键盘交互
+window.
+            window.addEventListener('keyup', (e) => {
+                const code = e.code;
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) manualRotateState = { x: 0, y: 0 };
+            });
+        }
+        window.openDeleteManager=async()=>{document.getElementById('delete-manager').classList.remove('hidden');const g=document.getElementById('photo-grid');g.innerHTML='';const ps=await loadPhotosFromDB();if(!ps||ps.length===0)g.innerHTML='<div style="color:#888;">暂无照片</div>';else ps.forEach(p=>{const d=document.createElement('div');d.className='photo-item';const i=document.createElement('img');i.className='photo-thumb';i.src=p.data;const b=document.createElement('div');b.className='delete-x';b.innerText='X';b.onclick=e=>{e.stopPropagation();confirmDelete(p.id,d)};d.appendChild(i);d.appendChild(b);g.appendChild(d)})}
+        window.confirmDelete=(id,el)=>{deletePhotoFromDB(id);el.remove();const p=particleSystem.find(pa=>pa.photoId===id);if(p){photoMeshGroup.remove(p.mesh);particleSystem.splice(particleSystem.indexOf(p),1)}window.__updatePhotoCount&&window.__updatePhotoCount();}
+        window.clearAllPhotos=()=>{if(confirm("确定要清空所有照片吗？")){clearPhotosDB();particleSystem.filter(p=>p.type==='PHOTO').forEach(p=>photoMeshGroup.remove(p.mesh));particleSystem=particleSystem.filter(p=>p.type!=='PHOTO');window.__updatePhotoCount&&window.__updatePhotoCount();window.openDeleteManager()}}
+        window.closeDeleteManager=()=>{document.getElementById('delete-manager').classList.add('hidden')}
+
+        function animate() {
+            requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),0.05); const et=clock.getElapsedTime();
+            if(galaxyCore) galaxyCore.visible = (STATE.mode==='TREE');
+            if(galaxyHalo) galaxyHalo.visible = (STATE.mode==='TREE');
+            // 照片数量：每秒对一次，保证增删/批量上传后显示准确
+            if(et-(window.__pcT||0)>0.8){
+                window.__pcT=et;
+                const n=particleSystem.filter(p=>p.type==='PHOTO').length;
+                if(n!==window.__pcN){ window.__pcN=n; window.__updatePhotoCount&&window.__updatePhotoCount(); }
+            }
+            if(starField){
+                starField.visible=true;
+                starField.material.uniforms.uTime.value=et;
+                starField.rotation.y=et*0.004;
+                starField.rotation.x=0.06*Math.sin(et*0.05);
+            }
+            // 烟花闪光的衰减（叠加在 bloom 强度上）
+            if(FX_FLASH>0){
+                FX_FLASH=Math.max(0,FX_FLASH-dt*1.6);
+                const bp=composer&&composer.passes&&composer.passes[1];
+                if(bp){ if(window.__bloomBase==null) window.__bloomBase=bp.strength; bp.strength=window.__bloomBase+FX_FLASH*1.9; }
+            } else if(window.__bloomBase!=null){
+                const bp=composer&&composer.passes&&composer.passes[1];
+                if(bp) bp.strength=window.__bloomBase;
+                window.__bloomBase=null;
+            }
+
+            // Updated Rotation Logic
+if(manualRotateState.x!==0||manualRotateState.y!==0){const s=CONFIG.interaction.rotationSpeed*2.0;STATE.rotation.x=Math.max(-1.55,Math.min(1.55,STATE.rotation.x+manualRotateState.x*s*dt));STATE.rotation.y+=manualRotateState.y*s*dt;}
+            else if(STATE.mode==='SCATTER'&&STATE.hand.detected){const th=0.3,s=CONFIG.interaction.rotationSpeed;if(STATE.hand.x>th)STATE.rotation.y-=s*dt*(STATE.hand.x-th);else if(STATE.hand.x<-th)STATE.rotation.y-=s*dt*(STATE.hand.x+th);if(STATE.hand.y<-th)STATE.rotation.x+=s*dt*(-STATE.hand.y-th);else if(STATE.hand.y>th)STATE.rotation.x-=s*dt*(STATE.hand.y-th);}
+            else{if(STATE.mode==='TREE'){STATE.rotation.y+=(CONFIG.interaction.treeSpin!==undefined?CONFIG.interaction.treeSpin:0.3)*dt;}else{const rs=(CONFIG.interaction.rotationSpeed!==undefined?CONFIG.interaction.rotationSpeed:1.4);STATE.rotation.y+=rs*0.07*dt;}}
+            
+            mainGroup.rotation.y=STATE.rotation.y;mainGroup.rotation.x=STATE.rotation.x+GALAXY_TILT;
+            particleSystem.forEach(p=>p.update(dt,STATE.mode,STATE.focusTarget));
+            composer.render();
+        }
+        // ================= 移动端运行时 (v17.6.5-m) =================
+        const IS_MOBILE = (window.matchMedia && (window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(hover: none) and (pointer: coarse)').matches)) || /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent);
+        window.IS_MOBILE = IS_MOBILE;
+        if (IS_MOBILE) {
+            CONFIG.particles.count = 700;
+            CONFIG.particles.dustCount = 1000;
+            CONFIG.snow.count = 600;
+            const setSlider = (id, v, max) => { const el = document.getElementById(id); if (el) { if (max) el.max = max; el.value = v; } };
+            setSlider('slider-tree', 700, 1600);
+            setSlider('slider-dust', 1000, 2500);
+            setSlider('slider-snow-count', 600, 1500);
+            const sheet = document.getElementById('left-sidebar');
+            const bottomPanel = document.querySelector('.bottom-left-panel');
+            if (sheet && bottomPanel) sheet.appendChild(bottomPanel);
+            window.__sheet = function (open) {
+                const s = document.getElementById('left-sidebar');
+                if (!s) return;
+                s.style.transition = 'transform .35s cubic-bezier(.4,0,.2,1), opacity .35s';
+                s.style.transform = open ? 'none' : 'translateY(calc(100% + 130px))';
+                s.style.opacity = open ? '1' : '0';
+                s.style.pointerEvents = open ? 'auto' : 'none';
+                window.__sheetOpen = !!open;
+                const btn = document.getElementById('mb-settings');
+                if (btn) btn.style.borderColor = open ? 'rgba(212,175,55,.95)' : 'rgba(212,175,55,.35)';
+            };
+            window.__sheet(false);
+            window.toggleUI = function () { window.__sheet(!window.__sheetOpen); };
+            document.querySelectorAll('button.elegant-btn').forEach(b => {
+                if (!/\((SPACE|Z|X)\)/i.test(b.textContent || '')) return;
+                b.textContent = b.textContent.replace(/\s*\((SPACE|Z|X)\)/gi, '').trim();
+            });
+            document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+        }
+
+        window.toggleFullScreen = function () {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            const active = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!active) {
+                if (!req) { window.toggleUI(); return; }
+                try { const p = req.call(el); if (p && p.catch) p.catch(() => window.toggleUI()); } catch (err) { window.toggleUI(); }
+            } else if (exit) { try { exit.call(document); } catch (err) {} }
+        };
+
+        (function mobileInput() {
+            const surface = document.getElementById('canvas-container');
+            if (surface) {
+                surface.style.touchAction = 'none';
+                const ptrs = new Map();
+                let pinch = 0;
+                surface.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { surface.setPointerCapture(e.pointerId); } catch (_) {} });
+                surface.addEventListener('pointermove', e => {
+                    const p = ptrs.get(e.pointerId); if (!p) return;
+                    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+                    if (ptrs.size === 1) {
+                        STATE.rotation.y += dx * 0.006;
+                        STATE.rotation.x = Math.max(-1.55, Math.min(1.55, STATE.rotation.x + dy * 0.004));
+                        manualRotateState = { x: 0, y: 0 };
+                    } else if (ptrs.size === 2) {
+                        const a = [...ptrs.values()];
+                        const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+                        if (pinch && camera) camera.position.z = Math.max(26, Math.min(88, camera.position.z - (d - pinch) * 0.22));
+                        pinch = d;
+                    }
+                }, { passive: true });
+                const release = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; };
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => surface.addEventListener(n, release));
+            }
+
+            document.querySelectorAll('.dir-btn[onmousedown]').forEach(el => {
+                const m = (el.getAttribute('onmousedown') || '').match(/startRotate\('(\w+)'\)/);
+                if (!m) return;
+                const dir = m[1];
+                el.onmousedown = null; el.onmouseup = null; el.onmouseleave = null;
+                el.addEventListener('pointerdown', ev => { ev.preventDefault(); window.startRotate(dir); });
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, () => window.stopRotate()));
+            });
+
+            const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+            bind('mb-tree', () => window.setMode('TREE'));
+            bind('mb-scatter', () => window.setMode('SCATTER'));
+            bind('mb-grab', () => window.smartGrab());
+            bind('mb-cam', () => window.toggleCameraDisplay());
+            bind('mb-settings', () => { if (window.__sheet) window.__sheet(!window.__sheetOpen); });
+
+            const unlock = () => {
+                if (bgmAudio && bgmAudio.src) bgmAudio.play().then(() => { isMusicPlaying = true; updatePlayBtnUI(true); }).catch(() => {});
+                document.removeEventListener('pointerdown', unlock);
+            };
+            document.addEventListener('pointerdown', unlock);
+        })();
+
+        init();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </script><script>
+    /* 手势说明：宽屏默认展开；点“隐藏界面”时一起收起 */
+    document.addEventListener('DOMContentLoaded', function () {
+        var g = document.getElementById('gesture-help');
+        if (!g) return;
+        if (window.innerWidth >= 1100) g.open = true;
+        var tu = window.toggleUI;
+        if (typeof tu === 'function') {
+            window.toggleUI = function () {
+                tu();
+                var hidden = document.getElementById('left-sidebar').classList.contains('panel-hidden');
+                g.style.display = hidden ? 'none' : '';
+            };
+        }
+    });
+</script>
+</body></html>
